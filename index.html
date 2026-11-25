@@ -19,6 +19,7 @@
   - 같은 주소(sb4165.github.io)라서 저장값(요청자·비밀번호 등)은 기존 사이트와 그대로 공유됨
   - 기본 팀: 처음 = 제조팀, 이후 = 이 기기에서 마지막으로 고른 팀 (localStorage 'nb_team')
   - 주소로 바로 열기: ?team=mfg | qa | pur  (그 밖의 ?mock=1 등은 팀 화면에 그대로 전달)
+  - 팀 메뉴 아래 '관리자 설정': 품질팀·구매팀·관리자 비밀번호 확인·변경 (관리자 비밀번호 필요, ?mock=1 이면 가짜 서버)
 -->
 <style>
 :root{
@@ -47,6 +48,20 @@ header{flex:none;background:var(--bg2);border-bottom:1px solid var(--bd);padding
 .tmenu button .ck{width:16px;color:var(--acc);visibility:hidden}
 .tmenu button.on{color:var(--fg);font-weight:600}
 .tmenu button.on .ck{visibility:visible}
+.tmenu .sep{height:1px;background:var(--bd);margin:6px 4px}
+.tmenu button.adm{font-size:13px}
+.abox{max-width:520px;max-height:calc(100dvh - 32px);overflow:auto}
+.arow{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0}
+.arow .t{font-weight:600} .arow .d{color:var(--mut);font-size:12px;margin:2px 0 6px}
+.arow .cur{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:6px}
+.arow .cur code{background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:1px 8px;font-size:13px;min-width:90px}
+.arow .nw{display:flex;gap:6px}
+.inp{font:inherit;font-size:14px;border:1px solid var(--bd);border-radius:6px;padding:5px 10px;flex:1;min-width:0}
+.inp:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:var(--acc)}
+.btn.pri{background:var(--btn);border-color:var(--btn);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.aerr{color:var(--err);font-size:12px;min-height:18px;margin:4px 0 0}
+.aok{color:var(--ok);font-size:12px}
 .status{margin-left:auto;font-size:12px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap}
 .pill{border:1px solid var(--bd);border-radius:2em;padding:0 8px;background:var(--bg)}
 .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.err{color:var(--err);border-color:var(--err)}
@@ -88,6 +103,7 @@ main iframe.on{display:block}
     <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/><path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z"/></svg>앱 설치</button>
 </div></header>
 <main id="main"><div class="loading" id="loading">불러오는 중…</div></main>
+<div class="mbg" id="abg"><div class="mbox abox" role="dialog" aria-modal="true" aria-labelledby="atitle"><h3 id="atitle">관리자 설정</h3><div id="abody"></div><div class="ft"><button type="button" class="btn" id="aclose">닫기</button></div></div></div>
 <div class="mbg" id="mbg"><div class="mbox"><h3>앱으로 설치하기</h3><div id="mbody"></div><div class="ft"><button type="button" class="btn" id="mok">확인</button></div></div></div>
 <script>
 'use strict';
@@ -158,17 +174,87 @@ function show(id){
 
 // 팀 선택 메뉴
 $('#tmenu').innerHTML = TEAMS.map(t =>
-  `<button type="button" role="menuitemradio" data-id="${t.id}"><span class="ck">✓</span>${t.name}</button>`).join('');
+  `<button type="button" role="menuitemradio" data-id="${t.id}"><span class="ck">✓</span>${t.name}</button>`).join('')
+  + `<div class="sep" role="separator"></div><button type="button" role="menuitem" class="adm" data-adm="1"><span class="ck" style="visibility:visible;color:var(--mut)">⚙</span>관리자 설정</button>`;
 const team = $('#team');
 function openMenu(on){ team.classList.toggle('open', on); $('#tbtn').setAttribute('aria-expanded', on ? 'true' : 'false'); }
 $('#tbtn').addEventListener('click', e => { e.stopPropagation(); openMenu(!team.classList.contains('open')); });
-$('#tmenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; openMenu(false); if (b.dataset.id !== cur) show(b.dataset.id); });
+$('#tmenu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; openMenu(false); if (b.dataset.adm) { adminOpen(); return; } if (b.dataset.id !== cur) show(b.dataset.id); });
 document.addEventListener('click', e => { if (!team.contains(e.target)) openMenu(false); });
 addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') openMenu(false); }, 0));
-addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { openMenu(false); adminClose(); } });
 
 show(byId(qTeam) ? qTeam : store.get(KEY, DEF));
 // 다른 팀 화면은 처음 고를 때 불러옴 (제조팀 인식 도구 등 큰 파일을 미리 받지 않도록). 한 번 연 팀은 바꿔도 입력 상태 유지
+
+/* ===== 관리자 설정: 팀별 비밀번호 (서버 = '부적합 관리대장 업로드' Apps Script, 스크립트 속성 PW_QA · PW_PUR · PW_ADMIN) ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwFnFwdLHLfrhgS1nkhN-d-N5eFV7PAMd97HaLlQaZzXlVqfCNCuvg5Ef5z01vQDoyb/exec';
+const MOCK = new URLSearchParams(location.search).has('mock');
+const PWS = [
+  { k:'qa',    t:'품질팀', d:'관리대장 수정·삭제·동기화 · 개선요청 검토사항·의견 (품질팀·구매팀 사이트)', ss:['nc_pw','pur_admin_pw'] },
+  { k:'pur',   t:'구매팀', d:'처리현황 시트 동기화·동기화 취소·삭제', ss:['pur_pw'] },
+  { k:'admin', t:'관리자', d:'이 관리자 설정 화면', ss:[] },
+];
+const AK = 'nb_admin_pw', A = { pw: null, cur: null };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const ses = { get(k){ try { return sessionStorage.getItem(k); } catch(e) { return null; } }, set(k,v){ try { sessionStorage.setItem(k,v); } catch(e) {} }, del(k){ try { sessionStorage.removeItem(k); } catch(e) {} } };
+const MOCK_PW = { qa:'vnawlf', pur:'skdlsqpf', admin:'vnawlf' };
+async function adminApi(action, data){
+  if (MOCK) { await new Promise(r => setTimeout(r, 150));
+    if (data.pw !== MOCK_PW.admin) return { ok:false, error:'badpw' };
+    if (action === 'adminSetPw') { const v = String(data.newPw || '').trim(); if (!MOCK_PW[data.team]) return { ok:false, error:'팀 값이 올바르지 않아요' }; if (v.length < 4 || v.length > 50 || /\s/.test(v)) return { ok:false, error:'비밀번호는 띄어쓰기 없이 4~50자로 입력해 주세요' }; MOCK_PW[data.team] = v; }
+    return { ok:true, pw: { ...MOCK_PW } }; }
+  const r = await fetch(API_URL, { method:'POST', body: JSON.stringify({ action, ...data }) });
+  const j = await r.json();
+  if (!j.ok && j.error === 'unknown action') throw new Error('서버 업데이트가 필요해요 (Apps Script 새 버전 배포)');
+  return j;
+}
+function adminClose(){ $('#abg').classList.remove('on'); A.cur = null; $('#abody').innerHTML = ''; }
+function adminLogin(err){
+  $('#abody').innerHTML = `<p>관리자 비밀번호를 입력해 주세요.</p><form id="alog" class="nw" style="display:flex;gap:6px"><input class="inp" id="apw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호"><button class="btn pri" id="ago">확인</button></form><p class="aerr" id="aerr">${esc(err || '')}</p>`;
+  $('#apw').focus();
+  $('#alog').onsubmit = async e => { e.preventDefault(); const pw = $('#apw').value; if (!pw) return; $('#ago').disabled = true; $('#aerr').textContent = '확인 중…';
+    try { const r = await adminApi('adminGetPw', { pw });
+      if (!r.ok) { $('#ago').disabled = false; $('#aerr').textContent = r.error === 'badpw' ? '비밀번호가 맞지 않아요' : (r.error || '서버 오류'); $('#apw').select(); return; }
+      A.pw = pw; ses.set(AK, pw); A.cur = r.pw; adminRender();
+    } catch(err) { $('#ago').disabled = false; $('#aerr').textContent = err.message; } };
+}
+function adminRender(note){
+  $('#abody').innerHTML = `<p class="mut" style="color:var(--mut);font-size:12px;margin:0 0 4px">바꾸면 바로 적용돼요. 이미 예전 비밀번호를 입력해 둔 사람은 다음 작업 때 새 비밀번호를 한 번 입력하면 돼요.</p>`
+    + PWS.map(x => `<div class="arow" data-k="${x.k}"><div class="t">${x.t} 비밀번호</div><div class="d">${esc(x.d)}</div>
+      <div class="cur">현재 <code data-v>••••••</code><button type="button" class="btn sm" data-show>보기</button></div>
+      <form class="nw" data-f><input class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="새 비밀번호 (4~50자, 띄어쓰기 없이)" maxlength="50"><button class="btn pri sm" disabled>변경</button></form>
+      <p class="aerr" data-e>${note && note.k === x.k ? `<span class="aok">${esc(note.m)}</span>` : ''}</p></div>`).join('');
+  $('#abody').querySelectorAll('.arow').forEach(row => {
+    const k = row.dataset.k, inp = row.querySelector('input'), b = row.querySelector('[data-f] button'), e = row.querySelector('[data-e]'), v = row.querySelector('[data-v]'), sb = row.querySelector('[data-show]');
+    sb.onclick = () => { const on = sb.textContent === '보기'; v.textContent = on ? A.cur[k] : '••••••'; sb.textContent = on ? '가리기' : '보기'; };
+    inp.oninput = () => { b.disabled = !inp.value.trim(); e.textContent = ''; };
+    row.querySelector('[data-f]').onsubmit = async ev => { ev.preventDefault(); const nv = inp.value.trim(); if (!nv) return;
+      if (/\s/.test(nv) || nv.length < 4) { e.textContent = '띄어쓰기 없이 4~50자로 입력해 주세요'; return; }
+      if (nv === A.cur[k]) { e.textContent = '지금과 같은 비밀번호예요'; return; }
+      const t = PWS.find(x => x.k === k).t;
+      if (!confirm(`${t} 비밀번호를 바꿀까요?\n\n새 비밀번호: ${nv}`)) return;
+      b.disabled = true; e.textContent = '저장 중…';
+      try { const r = await adminApi('adminSetPw', { pw: A.pw, team: k, newPw: nv });
+        if (!r.ok) { if (r.error === 'badpw') { ses.del(AK); adminLogin('관리자 비밀번호가 바뀌었어요. 다시 입력해 주세요.'); return; } b.disabled = false; e.textContent = r.error || '서버 오류'; return; }
+        A.cur = r.pw; PWS.find(x => x.k === k).ss.forEach(ses.del);   // 이 기기에 기억해 둔 예전 비밀번호 지움
+        if (k === 'admin') { A.pw = nv; ses.set(AK, nv); }
+        adminRender({ k, m: `${t} 비밀번호를 바꿨어요.` });
+      } catch(err) { b.disabled = false; e.textContent = err.message; } };
+  });
+}
+async function adminOpen(){
+  $('#abg').classList.add('on');
+  const pw = ses.get(AK);
+  if (!pw) { adminLogin(); return; }
+  $('#abody').innerHTML = '<p class="mut" style="color:var(--mut)">불러오는 중…</p>';
+  try { const r = await adminApi('adminGetPw', { pw });
+    if (!r.ok) { ses.del(AK); adminLogin(r.error === 'badpw' ? '' : r.error); return; }
+    A.pw = pw; A.cur = r.pw; adminRender();
+  } catch(err) { adminLogin(err.message); }
+}
+$('#aclose').onclick = adminClose;
+$('#abg').addEventListener('click', e => { if (e.target.id === 'abg') adminClose(); });
 
 /* ===== 웹앱 설치 (팀 화면 안쪽 설치 버튼 대신 여기서) ===== */
 const PWA = { prompt: null };

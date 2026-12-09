@@ -19,6 +19,7 @@
   - 같은 주소(sb4165.github.io)라서 저장값(요청자·비밀번호 등)은 기존 사이트와 그대로 공유됨
   - 기본 팀: 처음 = 제조팀, 이후 = 이 기기에서 마지막으로 고른 팀 (localStorage 'nb_team')
   - 주소로 바로 열기: ?team=mfg | qa | pur  (그 밖의 ?mock=1 등은 팀 화면에 그대로 전달)
+  - PC 머리글 오른쪽: 변경사항(업데이트 이력, CHANGELOG — 사이트 수정 때마다 맨 위에 추가) · 최근 접속 · 현재 시각 (휴대폰 폭은 숨김)
   - 팀 메뉴 아래 '관리자 설정': 품질팀·구매팀·관리자 비밀번호 확인·변경 (관리자 비밀번호 필요, ?mock=1 이면 가짜 서버)
 -->
 <style>
@@ -79,6 +80,36 @@ main iframe.on{display:block}
 .mbox h3{margin:0 0 8px;font-size:16px}
 .mbox ol{margin:6px 0;padding-left:20px} .mbox p{margin:6px 0} .mbox .mut{color:var(--mut);font-size:12px}
 .mbox .ft{text-align:right;margin-top:12px}
+/* 변경사항 · 최근 접속 · 현재 시각 (PC 전용, 휴대폰 폭에서는 숨김) */
+.vinfo{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mut);white-space:nowrap}
+.vinfo .vi{display:inline-flex;align-items:center;gap:4px}
+.vinfo b{font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.vbtn{font:inherit;font-size:12px;color:var(--mut);background:none;border:1px solid var(--bd);border-radius:2em;padding:1px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;position:relative}
+.vbtn:hover{border-color:var(--mut);color:var(--fg)}
+.vbtn b{color:var(--acc)}
+.vbtn .new{position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--err);display:none}
+.vbtn.isnew .new{display:block}
+.vinfo.wrap{margin-left:auto}   /* 팀 상태 표시가 길어 두 줄이 되면 오른쪽 정렬 */
+.vinfo .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.clbox{max-width:760px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+.clhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.clhead h3{margin:0 auto 0 0}
+.clhead .inp{flex:0 1 220px}
+.clhead select{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:6px;padding:4px 8px;background:var(--bg)}
+.cllist{overflow:auto;flex:1;min-height:0;border-top:1px solid var(--bd);padding-top:4px}
+.clit{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 14px;padding:10px 2px;border-bottom:1px solid var(--bg2)}
+.clit .cv{font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.clit .cd{font-size:11px;color:var(--mut)}
+.clit .ct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+.cbadge{font-size:11px;font-weight:600;border-radius:2em;padding:0 7px;border:1px solid var(--bd);color:var(--mut);background:var(--bg2)}
+.cbadge.k-add{color:#0550ae;background:#ddf4ff;border-color:#9cc7f5}
+.cbadge.k-imp{color:#1a7f37;background:#dafbe1;border-color:#9bd2ab}
+.cbadge.k-fix{color:#9a6700;background:#fff8c5;border-color:#e6d27a}
+.clit details{grid-column:2;font-size:13px;color:var(--fg)}
+.clit summary{cursor:pointer;color:var(--mut);font-size:12px}
+.clit ul{margin:6px 0 2px;padding-left:18px} .clit li{margin:2px 0}
+.clit.cur .cv{color:var(--acc)}
+.clempty{color:var(--mut);padding:24px 0;text-align:center}
 @media (max-width:760px){
   header{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
   .hwrap{gap:8px 10px}
@@ -87,6 +118,7 @@ main iframe.on{display:block}
   .instb{margin-left:auto;order:1;padding:2px 8px}
   .hwrap .status{order:2;margin-left:0;width:100%}
   .hwrap .status:empty{display:none}
+  .vinfo{display:none}
 }
 </style>
 </head>
@@ -99,11 +131,23 @@ main iframe.on{display:block}
     <div class="tmenu" id="tmenu" role="menu"></div>
   </div>
   <div class="status" id="status"></div>
+  <div class="vinfo" id="vinfo">
+    <button type="button" class="vbtn" id="vbtn" title="업데이트 이력 보기">변경사항 <b id="vver"></b><span class="new" aria-hidden="true"></span></button>
+    <span class="vi">최근 접속 <b id="vlast">-</b></span>
+    <span class="vi"><span class="dot" aria-hidden="true"></span>현재 <b id="vnow">-</b></span>
+  </div>
   <button type="button" class="btn sm instb" id="bInstall" style="display:none" title="홈 화면·바탕화면에 앱으로 추가">
     <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/><path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z"/></svg>앱 설치</button>
 </div></header>
 <main id="main"><div class="loading" id="loading">불러오는 중…</div></main>
 <div class="mbg" id="abg"><div class="mbox abox" role="dialog" aria-modal="true" aria-labelledby="atitle"><h3 id="atitle">관리자 설정</h3><div id="abody"></div><div class="ft"><button type="button" class="btn" id="aclose">닫기</button></div></div></div>
+<div class="mbg" id="cbg"><div class="mbox clbox" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <div class="clhead"><h3 id="ctitle">업데이트 이력</h3>
+    <input class="inp" id="cq" type="search" placeholder="버전 · 제목 · 본문 검색" autocomplete="off">
+    <select id="cteam"><option value="">전체 팀</option><option>공통</option><option>제조팀</option><option>품질팀</option><option>구매팀</option></select></div>
+  <div class="cllist" id="clist"></div>
+  <div class="ft"><span class="mut" id="ccnt" style="float:left;line-height:30px"></span><button type="button" class="btn" id="cclose">닫기</button></div>
+</div></div>
 <div class="mbg" id="mbg"><div class="mbox"><h3>앱으로 설치하기</h3><div id="mbody"></div><div class="ft"><button type="button" class="btn" id="mok">확인</button></div></div></div>
 <script>
 'use strict';
@@ -191,7 +235,7 @@ show(byId(qTeam) ? qTeam : store.get(KEY, DEF));
 const API_URL = 'https://script.google.com/macros/s/AKfycbwFnFwdLHLfrhgS1nkhN-d-N5eFV7PAMd97HaLlQaZzXlVqfCNCuvg5Ef5z01vQDoyb/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
 const PWS = [
-  { k:'qa',    t:'품질팀', d:'관리대장 수정·삭제·동기화 · 개선요청 검토사항·의견 (품질팀·구매팀 사이트)', ss:['nc_pw','pur_admin_pw'] },
+  { k:'qa',    t:'품질팀', d:'관리대장 수정·삭제·동기화 · 구매팀 개선요청 검토사항·의견', ss:['nc_pw','pur_admin_pw'] },
   { k:'pur',   t:'구매팀', d:'처리현황 시트 동기화·동기화 취소·삭제', ss:['pur_pw'] },
   { k:'admin', t:'관리자', d:'이 관리자 설정 화면', ss:[] },
 ];
@@ -279,6 +323,82 @@ $('#mok').onclick = () => $('#mbg').classList.remove('on');
 $('#mbg').addEventListener('click', e => { if (e.target.id === 'mbg') $('#mbg').classList.remove('on'); });
 if (!isStandalone() && (isIOS || inApp || !('BeforeInstallPromptEvent' in window))) showInstall();
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* ===== 변경사항 (업데이트 이력) · 최근 접속 · 현재 시각 — PC 머리글 전용 (휴대폰 폭은 CSS로 숨김) =====
+   ※ 사이트(제조팀·품질팀·구매팀·공통)를 고칠 때마다 CHANGELOG 맨 위에 한 건 추가
+     v: 버전 (큰 개편 = 앞자리, 기능 추가 = 가운데, 개선·수정 = 끝자리), d: 날짜, k: add(기능 추가)·imp(개선)·fix(수정),
+     teams: 공통·제조팀·품질팀·구매팀, t: 제목, b: 자세히 (줄 목록) */
+const CHANGELOG = [
+  { v:'2.8.0', d:'2026.12.09', k:'add', teams:['공통','품질팀'], t:'머리글에 변경사항·최근 접속·현재 시각 표시 · 품질팀 개선요청 탭 삭제',
+    b:['PC 머리글 오른쪽에 [변경사항 버전] · 최근 접속 · 현재 시각 표시 (휴대폰 화면에서는 숨김)', '[변경사항]을 누르면 업데이트 이력을 버전별로 볼 수 있어요 (검색 · 팀 거르기 · 자세히)', '새 버전이 나오면 아직 안 본 사람에게 빨간 점 표시', '품질팀 [개선요청] 탭 삭제 (제조팀 · 구매팀 개선요청은 그대로)'] },
+  { v:'2.7.0', d:'2026.12.09', k:'add', teams:['구매팀'], t:'메시지 반영: 여러 건을 묶은 메시지도 건별로 나눠 찾기',
+    b:['프로젝트·품번을 1) 2) … 여러 줄로 적은 메시지를 프로젝트 × 품번 건으로 나눠 처리현황에서 찾기', "수량 '1 EA (총 6 EA)' · '각 2 EA' 형식 인식", "카드에 '#1-3 · 메시지 1의 6건 중 3' 표시", "품번이 다르면 '못 찾음' + 같은 프로젝트 건에서 직접 고르기"] },
+  { v:'2.6.0', d:'2026.12.03', k:'add', teams:['품질팀'], t:'제어요청: 초기화 버튼 · MAP/AP 장비 추가 점검 필수',
+    b:['제어요청 입력 머리글에 [초기화]', '장비타입에 MAP 또는 AP가 들어가면 추가 점검 확인(Low Link · Upper Link 벨트 · 볼트) 표시', '추가 점검 3개를 모두 고르기 전에는 복사 안 됨'] },
+  { v:'2.5.1', d:'2026.12.03', k:'imp', teams:['품질팀'], t:'관리대장 수정: 비밀번호 확인 후 양식 복사 창 바로 표시',
+    b:['비밀번호를 가벼운 확인 요청으로 먼저 검사 → 맞으면 바로 양식 복사 창, 저장은 뒤에서 진행', '틀리면 다시 입력 (3번 틀리면 저장 안 함)'] },
+  { v:'2.5.0', d:'2026.12.03', k:'add', teams:['품질팀'], t:'제어요청 탭 신설 · 관리대장 한 화면 · 조치사항 드롭다운 · 양식 복사',
+    b:['양식 변환기 오른쪽에 [제어요청] 탭 (사업장 · 날짜 · 프로젝트 → 장비타입 자동 · 발견자 · 증상 · 발생시점 · P.S → 메시지 복사)', '관리대장 업로드 대기 목록이 관리 칸까지 한 화면에 보이게', '동기화 안 된 건 수정 시 조치사항을 드롭다운으로 선택', '저장하면 바로 양식 복사 창 표시'] },
+  { v:'2.4.0', d:'2026.11.25', k:'add', teams:['공통','구매팀'], t:'관리자 설정(팀별 비밀번호) · 동기화 완료건 일괄삭제',
+    b:['팀 메뉴 아래 ⚙ 관리자 설정: 품질팀 · 구매팀 · 관리자 비밀번호 확인 · 변경', '구매팀 시트 동기화: [동기화 완료건 일괄삭제] 추가, [대기 삭제] → [선택 삭제]'] },
+  { v:'2.3.1', d:'2026.11.18', k:'fix', teams:['품질팀'], t:"직접 입력한 FRAME 품명이 '-'로 바뀌던 문제 수정",
+    b:["품명에 직접 쓴 'VTM FRAME' 등은 그대로 출력", "품번표에서 자동으로 채우는 프레임 품명만 '-'"] },
+  { v:'2.3.0', d:'2026.11.18', k:'add', teams:['구매팀'], t:'처리현황 [처리완료] → 시트 동기화 대기 목록으로',
+    b:['처리현황 카드 [처리완료]를 누르면 재납일(오늘)과 함께 시트 동기화 대기 목록에 추가', '[취소]하면 대기 목록에서도 빠짐'] },
+  { v:'2.2.0', d:'2026.11.12', k:'add', teams:['제조팀'], t:'비고란 [스타타워] 버튼',
+    b:["[자체처리] 옆 [스타타워] → 비고에 '스타타워 재납 필요'", '품질팀 변환기에서는 P.S로 들어감'] },
+  { v:'2.1.0', d:'2026.11.10', k:'add', teams:['제조팀','품질팀'], t:'ROBOT CB(ROBOT CONTROL BOX) 바로 선택 버튼',
+    b:['제조팀 품번 바로 선택에 [ROBOT CB]', "품질팀 변환기에서 품명 ROBOT CONTROL BOX · 품번 '-'로 처리"] },
+  { v:'2.0.1', d:'2026.11.04', k:'imp', teams:['제조팀','품질팀'], t:"처리현황에 구매팀 처리 건을 '(구매팀)'으로 표시", b:["예전에는 '(pur)'로 보이던 것 수정"] },
+  { v:'2.0.0', d:'2026.11.04', k:'add', teams:['공통'], t:'제조팀 · 품질팀 · 구매팀 사이트 통합',
+    b:['주소 하나(부적합 처리)에서 오른쪽 위 팀 선택으로 화면 전환', '처음엔 제조팀, 이후엔 이 기기에서 마지막으로 고른 팀', '예전 팀별 주소로 들어와도 통합 화면으로 이동'] },
+  { v:'1.6.0', d:'2026.10.31', k:'add', teams:['구매팀'], t:'처리현황 카드 재납일/조치일 표시 · 개선요청 탭',
+    b:["카드에 재납일/조치일 표시 (없으면 '업체문의 필요')", '[개선요청] 탭 추가 (구매팀 전용 목록)'] },
+  { v:'1.5.1', d:'2026.10.30', k:'imp', teams:['구매팀'], t:'처리현황 카드 품번 표시 · 메시지 반영 탭 맨 앞', b:['카드 품명 아래 품번 표시', '탭 순서: 메시지 반영 → 처리현황 → 시트 동기화'] },
+  { v:'1.5.0', d:'2026.10.30', k:'add', teams:['구매팀'], t:'구매팀 사이트 신규',
+    b:['메시지 반영: 재납 메시지를 붙여넣으면 처리현황에서 찾아 처리완료 + 재납일 기록', '처리현황 탭 · 시트 동기화(대기 목록 · 이력 · 동기화 취소)'] },
+  { v:'1.4.0', d:'2026.10.13', k:'add', teams:['제조팀'], t:'같은 불량 여러 건 한 번에 요청 · 귀책 바로 선택',
+    b:['[+ 프로젝트 추가] · [+ 품번 추가] · 건별 수량 · [모두 같은 수량]', '귀책 바로 선택 버튼 (제조1팀 · 제조2팀 · 전장)', '품번 하이픈 · 띄어쓰기 자동 보정'] },
+  { v:'1.3.0', d:'2026.10.12', k:'add', teams:['제조팀','품질팀'], t:'비고 칸 · [자체처리] 버튼',
+    b:['제조팀 메시지 7번 줄 비고 + [자체처리] 버튼', "품질팀 변환기: 비고에 자체처리가 있으면 조치내용 '자체처리' 자동 선택"] },
+  { v:'1.2.0', d:'2026.10.09', k:'add', teams:['제조팀'], t:'품번 없는 품목 바로 선택 버튼', b:['[EFEM FRAME] · [PROCESS FRAME] · [BUFFER]'] },
+  { v:'1.1.0', d:'2026.10.08', k:'add', teams:['품질팀'], t:'관리대장 업로드 기능 확장',
+    b:['[관리대장 업로드] 단독 버튼, 빈 칸 있으면 복사 · 업로드 막기', '한 메시지 여러 건 → 묶음 카드', '대기 목록 기간 · 상태 거르기, 선택 동기화 · 동기화 취소 · 선택 삭제'] },
+  { v:'1.0.0', d:'2026.10.07', k:'add', teams:['제조팀','품질팀'], t:'제조팀 부적합 처리 요청 · 품질팀 양식 변환기 첫 배포',
+    b:['제조팀: 라벨 사진 인식 → 요청 메시지 작성 · 복사', '품질팀: 메시지 → 부적합 양식 변환 · 관리대장 업로드 · 개선요청'] },
+];
+const VER = CHANGELOG[0].v, KIND = { add:'기능 추가', imp:'개선', fix:'수정' };
+const LV = 'nb_last_visit', SV = 'nb_seen_ver';
+const p2 = n => String(n).padStart(2, '0');
+const fmtDT = t => { const d = new Date(t); return `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+// 최근 접속 = 이 기기에서 직전에 연 시각 (처음이면 지금)
+const lastVisit = Number(store.get(LV, '')) || Date.now();
+store.set(LV, String(Date.now()));
+$('#vver').textContent = 'v' + VER;
+$('#vlast').textContent = fmtDT(lastVisit);
+$('#vbtn').classList.toggle('isnew', store.get(SV, '') !== VER);
+function clock(){ const d = new Date(); $('#vnow').textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; vWrap(); }
+function vWrap(){ const v = $('#vinfo'); if (!v.offsetParent) return; v.classList.remove('wrap'); v.classList.toggle('wrap', v.offsetTop > $('.logo').offsetTop + 8); }
+clock(); setInterval(clock, 1000); addEventListener('resize', vWrap);
+
+function clRender(){
+  const q = $('#cq').value.trim().toLowerCase(), tm = $('#cteam').value;
+  const list = CHANGELOG.filter(x => (!tm || x.teams.includes(tm)) && (!q || ['v'+x.v, x.d, x.t, x.teams.join(' '), KIND[x.k], ...x.b].join(' ').toLowerCase().includes(q)));
+  $('#ccnt').textContent = `${list.length}건 · 현재 v${VER}`;
+  $('#clist').innerHTML = list.length ? list.map(x => `<div class="clit${x.v === VER ? ' cur' : ''}"><div><div class="cv">v${esc(x.v)}</div><div class="cd">${esc(x.d)}</div></div>
+    <div class="ct"><span class="cbadge k-${x.k}">${KIND[x.k]}</span>${x.teams.map(t => `<span class="cbadge">${esc(t)}</span>`).join('')}<span>${esc(x.t)}</span></div>
+    <details${x.v === VER && !q && !tm ? ' open' : ''}><summary>자세히</summary><ul>${x.b.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details></div>`).join('')
+    : '<div class="clempty">찾는 내용이 없어요.</div>';
+}
+function clOpen(){ openMenu(false); $('#cq').value = ''; $('#cteam').value = ''; clRender(); $('#cbg').classList.add('on'); $('#clist').scrollTop = 0;
+  store.set(SV, VER); $('#vbtn').classList.remove('isnew'); }
+function clClose(){ $('#cbg').classList.remove('on'); }
+$('#vbtn').addEventListener('click', clOpen);
+$('#cq').addEventListener('input', clRender);
+$('#cteam').addEventListener('change', clRender);
+$('#cclose').addEventListener('click', clClose);
+$('#cbg').addEventListener('click', e => { if (e.target.id === 'cbg') clClose(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') clClose(); });
 </script>
 </body>
 </html>

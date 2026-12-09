@@ -501,9 +501,8 @@ const choseong = s => [...String(s)].map(ch => { const c=ch.charCodeAt(0)-0xAC00
 const JAMO2 = {'ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ'};
 const splitJamo = s => String(s||'').replace(/[ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ]/g, c => JAMO2[c]);
 // 품명 표기: 영문은 대문자, 프레임/FRAME이 들어가면 '-'
-// 품명 표기: 품번표 품명을 대문자로. 프레임 몸체(이름이 FRAME / FRAME MODULE로 끝남)만 '-' — 품질팀 변환기와 같은 규칙
-//   FRAME이 중간에 들어간 부품(예: FRAME TOP COVER 2)은 그대로. 화면 안내용, 메시지에는 안 들어감
-const fmtName = n => { n = clean(n).toUpperCase(); return /(프레임|FRAME)(\s*(MODULE|모듈|ASSY|ASS'Y))?\s*$/i.test(n) ? '-' : n; };
+// 품명 표기: 품번표 품명 그대로(대문자). 품번표에 있으면 무조건 표 우선 — 품질팀 변환기와 같은 규칙. 화면 안내용, 메시지에는 안 들어감
+const fmtName = n => clean(n).toUpperCase();
 // 글자 인식에서 헷갈리는 글자를 같은 값으로 맞춤 (O↔0, I↔1 등) → 품번·프로젝트 대조용
 const normC = s => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')
   .replace(/[OQD]/g,'0').replace(/[IL]/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8').replace(/G/g,'6');

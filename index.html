@@ -97,18 +97,31 @@ main iframe.on{display:block}
 .clhead .inp{flex:0 1 220px}
 .clhead select{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:6px;padding:4px 8px;background:var(--bg)}
 .cllist{overflow:auto;flex:1;min-height:0;border-top:1px solid var(--bd);padding-top:4px}
-.clit{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 14px;padding:10px 2px;border-bottom:1px solid var(--bg2)}
+.clit{padding:10px 2px 12px;border-bottom:1px solid var(--bg2)}
+.clit .ch{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .clit .cv{font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
-.clit .cd{font-size:11px;color:var(--mut)}
-.clit .ct{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+.clit .ct{font-weight:600}
+.clit .cm{font-size:11px;color:var(--mut);margin:3px 0 6px;font-variant-numeric:tabular-nums}
+.clit .cm b{font-weight:400;color:var(--fg)}
 .cbadge{font-size:11px;font-weight:600;border-radius:2em;padding:0 7px;border:1px solid var(--bd);color:var(--mut);background:var(--bg2)}
 .cbadge.k-add{color:#0550ae;background:#ddf4ff;border-color:#9cc7f5}
 .cbadge.k-imp{color:#1a7f37;background:#dafbe1;border-color:#9bd2ab}
 .cbadge.k-fix{color:#9a6700;background:#fff8c5;border-color:#e6d27a}
-.clit details{grid-column:2;font-size:13px;color:var(--fg)}
-.clit summary{cursor:pointer;color:var(--mut);font-size:12px}
-.clit ul{margin:6px 0 2px;padding-left:18px} .clit li{margin:2px 0}
+.cbadge.cur{color:#fff;background:var(--acc);border-color:var(--acc)}
+.clit.cur{background:linear-gradient(90deg,rgba(9,105,218,.06),transparent 60%)}
 .clit.cur .cv{color:var(--acc)}
+.csec{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 14px;font-size:13px;margin-top:4px}
+.csec .cn{font-weight:600;color:var(--mut);font-size:12px;padding-top:1px}
+.csec ul{margin:0;padding-left:16px} .csec li{margin:1px 0;line-height:1.5}
+.csec.nn{grid-template-columns:minmax(0,1fr)}
+.csec.fold>.cn{all:unset;cursor:pointer;font-weight:600;color:var(--mut);font-size:12px;padding-top:1px;align-self:start}
+.csec.fold>.cn::before{content:'▸';display:inline-block;width:1.1em}
+.csec.fold.open>.cn::before{content:'▾'}
+.csec.fold>.cn:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
+.csec.fold:not(.open)>ul{display:none}
+.kb{display:inline-block;border:1px solid var(--bd);border-radius:4px;padding:0 4px;line-height:1.35;font-size:.95em;background:var(--bg2)}
+#cexp{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:6px;padding:4px 10px;background:var(--bg);cursor:pointer}
+@media (max-width:560px){ .csec{grid-template-columns:minmax(0,1fr)} .clhead .inp{flex:1 1 100%} }
 .clempty{color:var(--mut);padding:24px 0;text-align:center}
 @media (max-width:760px){
   header{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
@@ -144,7 +157,8 @@ main iframe.on{display:block}
 <div class="mbg" id="cbg"><div class="mbox clbox" role="dialog" aria-modal="true" aria-labelledby="ctitle">
   <div class="clhead"><h3 id="ctitle">업데이트 이력</h3>
     <input class="inp" id="cq" type="search" placeholder="버전 · 제목 · 본문 검색" autocomplete="off">
-    <select id="cteam"><option value="">전체 팀</option><option>공통</option><option>제조팀</option><option>품질팀</option><option>구매팀</option></select></div>
+    <select id="cteam"><option value="">전체 팀</option><option>공통</option><option>제조팀</option><option>품질팀</option><option>구매팀</option></select>
+    <button type="button" id="cexp">모두 펼치기</button></div>
   <div class="cllist" id="clist"></div>
   <div class="ft"><span class="mut" id="ccnt" style="float:left;line-height:30px"></span><button type="button" class="btn" id="cclose">닫기</button></div>
 </div></div>
@@ -325,53 +339,72 @@ if (!isStandalone() && (isIOS || inApp || !('BeforeInstallPromptEvent' in window
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 /* ===== 변경사항 (업데이트 이력) · 최근 접속 · 현재 시각 — PC 머리글 전용 (휴대폰 폭은 CSS로 숨김) =====
-   ※ 사이트(제조팀·품질팀·구매팀·공통)를 고칠 때마다 CHANGELOG 맨 위에 한 건 추가
-     v: 버전 (큰 개편 = 앞자리, 기능 추가 = 가운데, 개선·수정 = 끝자리), d: 날짜, k: add(기능 추가)·imp(개선)·fix(수정),
-     teams: 공통·제조팀·품질팀·구매팀, t: 제목, b: 자세히 (줄 목록) */
+   ※ 사이트(제조팀·품질팀·구매팀·공통)를 고칠 때마다 CHANGELOG 맨 위에 한 건 추가 (형식은 아래 첫 줄 주석)
+     v: 버전 (큰 개편 = 앞자리, 기능 추가 = 가운데, 개선·오류 수정 = 끝자리), d: 일시, k: add(기능 추가)·imp(개선)·fix(오류 수정)·etc(기타),
+     teams: 공통·제조팀·품질팀·구매팀, t: 제목, dep: 배포 번호(팀 커밋 · 서버 버전), s: [항목 이름, 줄 목록] 묶음 */
 const CHANGELOG = [
-  { v:'2.8.2', d:'2026.12.10', k:'imp', teams:['구매팀'], t:'시트 동기화 대기 목록을 화면 폭 전체로 표시',
-    b:['시트 동기화 탭이 화면 폭을 모두 사용하고, 긴 칸(프로젝트·품명·품번·불량내용)만 줄바꿈해서 시트 열까지 한 화면에 보임 (품질팀 관리대장 업로드와 같은 방식)', "맨 오른쪽 '시트' 열은 오른쪽에 고정"] },
-  { v:'2.8.1', d:'2026.12.09', k:'fix', teams:['제조팀','품질팀'], t:'품번 입력 시 프로젝트명 자동 입력 중지 · FRAME 들어간 부품 품명 표시',
-    b:['품번을 입력해도 이전 기록으로 프로젝트명을 채우지 않음 (귀책은 그대로 채움, 사진의 발주번호 기록은 유지)', "품번표에 있는 품번은 품명을 품번표 그대로 표시 (FRAME이 들어가도 '-'로 바꾸지 않음) — 제조팀 화면 · 품질팀 변환기 메시지 · 관리대장 모두"] },
-  { v:'2.8.0', d:'2026.12.09', k:'add', teams:['공통','품질팀'], t:'머리글에 변경사항·최근 접속·현재 시각 표시 · 품질팀 개선요청 탭 삭제',
-    b:['PC 머리글 오른쪽에 [변경사항 버전] · 최근 접속 · 현재 시각 표시 (휴대폰 화면에서는 숨김)', '[변경사항]을 누르면 업데이트 이력을 버전별로 볼 수 있어요 (검색 · 팀 거르기 · 자세히)', '새 버전이 나오면 아직 안 본 사람에게 빨간 점 표시', '품질팀 [개선요청] 탭 삭제 (제조팀 · 구매팀 개선요청은 그대로)'] },
-  { v:'2.7.0', d:'2026.12.09', k:'add', teams:['구매팀'], t:'메시지 반영: 여러 건을 묶은 메시지도 건별로 나눠 찾기',
-    b:['프로젝트·품번을 1) 2) … 여러 줄로 적은 메시지를 프로젝트 × 품번 건으로 나눠 처리현황에서 찾기', "수량 '1 EA (총 6 EA)' · '각 2 EA' 형식 인식", "카드에 '#1-3 · 메시지 1의 6건 중 3' 표시", "품번이 다르면 '못 찾음' + 같은 프로젝트 건에서 직접 고르기"] },
-  { v:'2.6.0', d:'2026.12.03', k:'add', teams:['품질팀'], t:'제어요청: 초기화 버튼 · MAP/AP 장비 추가 점검 필수',
-    b:['제어요청 입력 머리글에 [초기화]', '장비타입에 MAP 또는 AP가 들어가면 추가 점검 확인(Low Link · Upper Link 벨트 · 볼트) 표시', '추가 점검 3개를 모두 고르기 전에는 복사 안 됨'] },
-  { v:'2.5.1', d:'2026.12.03', k:'imp', teams:['품질팀'], t:'관리대장 수정: 비밀번호 확인 후 양식 복사 창 바로 표시',
-    b:['비밀번호를 가벼운 확인 요청으로 먼저 검사 → 맞으면 바로 양식 복사 창, 저장은 뒤에서 진행', '틀리면 다시 입력 (3번 틀리면 저장 안 함)'] },
-  { v:'2.5.0', d:'2026.12.03', k:'add', teams:['품질팀'], t:'제어요청 탭 신설 · 관리대장 한 화면 · 조치사항 드롭다운 · 양식 복사',
-    b:['양식 변환기 오른쪽에 [제어요청] 탭 (사업장 · 날짜 · 프로젝트 → 장비타입 자동 · 발견자 · 증상 · 발생시점 · P.S → 메시지 복사)', '관리대장 업로드 대기 목록이 관리 칸까지 한 화면에 보이게', '동기화 안 된 건 수정 시 조치사항을 드롭다운으로 선택', '저장하면 바로 양식 복사 창 표시'] },
-  { v:'2.4.0', d:'2026.11.25', k:'add', teams:['공통','구매팀'], t:'관리자 설정(팀별 비밀번호) · 동기화 완료건 일괄삭제',
-    b:['팀 메뉴 아래 ⚙ 관리자 설정: 품질팀 · 구매팀 · 관리자 비밀번호 확인 · 변경', '구매팀 시트 동기화: [동기화 완료건 일괄삭제] 추가, [대기 삭제] → [선택 삭제]'] },
-  { v:'2.3.1', d:'2026.11.18', k:'fix', teams:['품질팀'], t:"직접 입력한 FRAME 품명이 '-'로 바뀌던 문제 수정",
-    b:["품명에 직접 쓴 'VTM FRAME' 등은 그대로 출력", "품번표에서 자동으로 채우는 프레임 품명만 '-'"] },
-  { v:'2.3.0', d:'2026.11.18', k:'add', teams:['구매팀'], t:'처리현황 [처리완료] → 시트 동기화 대기 목록으로',
-    b:['처리현황 카드 [처리완료]를 누르면 재납일(오늘)과 함께 시트 동기화 대기 목록에 추가', '[취소]하면 대기 목록에서도 빠짐'] },
-  { v:'2.2.0', d:'2026.11.12', k:'add', teams:['제조팀'], t:'비고란 [스타타워] 버튼',
-    b:["[자체처리] 옆 [스타타워] → 비고에 '스타타워 재납 필요'", '품질팀 변환기에서는 P.S로 들어감'] },
-  { v:'2.1.0', d:'2026.11.10', k:'add', teams:['제조팀','품질팀'], t:'ROBOT CB(ROBOT CONTROL BOX) 바로 선택 버튼',
-    b:['제조팀 품번 바로 선택에 [ROBOT CB]', "품질팀 변환기에서 품명 ROBOT CONTROL BOX · 품번 '-'로 처리"] },
-  { v:'2.0.1', d:'2026.11.04', k:'imp', teams:['제조팀','품질팀'], t:"처리현황에 구매팀 처리 건을 '(구매팀)'으로 표시", b:["예전에는 '(pur)'로 보이던 것 수정"] },
-  { v:'2.0.0', d:'2026.11.04', k:'add', teams:['공통'], t:'제조팀 · 품질팀 · 구매팀 사이트 통합',
-    b:['주소 하나(부적합 처리)에서 오른쪽 위 팀 선택으로 화면 전환', '처음엔 제조팀, 이후엔 이 기기에서 마지막으로 고른 팀', '예전 팀별 주소로 들어와도 통합 화면으로 이동'] },
-  { v:'1.6.0', d:'2026.10.31', k:'add', teams:['구매팀'], t:'처리현황 카드 재납일/조치일 표시 · 개선요청 탭',
-    b:["카드에 재납일/조치일 표시 (없으면 '업체문의 필요')", '[개선요청] 탭 추가 (구매팀 전용 목록)'] },
-  { v:'1.5.1', d:'2026.10.30', k:'imp', teams:['구매팀'], t:'처리현황 카드 품번 표시 · 메시지 반영 탭 맨 앞', b:['카드 품명 아래 품번 표시', '탭 순서: 메시지 반영 → 처리현황 → 시트 동기화'] },
-  { v:'1.5.0', d:'2026.10.30', k:'add', teams:['구매팀'], t:'구매팀 사이트 신규',
-    b:['메시지 반영: 재납 메시지를 붙여넣으면 처리현황에서 찾아 처리완료 + 재납일 기록', '처리현황 탭 · 시트 동기화(대기 목록 · 이력 · 동기화 취소)'] },
-  { v:'1.4.0', d:'2026.10.13', k:'add', teams:['제조팀'], t:'같은 불량 여러 건 한 번에 요청 · 귀책 바로 선택',
-    b:['[+ 프로젝트 추가] · [+ 품번 추가] · 건별 수량 · [모두 같은 수량]', '귀책 바로 선택 버튼 (제조1팀 · 제조2팀 · 전장)', '품번 하이픈 · 띄어쓰기 자동 보정'] },
-  { v:'1.3.0', d:'2026.10.12', k:'add', teams:['제조팀','품질팀'], t:'비고 칸 · [자체처리] 버튼',
-    b:['제조팀 메시지 7번 줄 비고 + [자체처리] 버튼', "품질팀 변환기: 비고에 자체처리가 있으면 조치내용 '자체처리' 자동 선택"] },
-  { v:'1.2.0', d:'2026.10.09', k:'add', teams:['제조팀'], t:'품번 없는 품목 바로 선택 버튼', b:['[EFEM FRAME] · [PROCESS FRAME] · [BUFFER]'] },
-  { v:'1.1.0', d:'2026.10.08', k:'add', teams:['품질팀'], t:'관리대장 업로드 기능 확장',
-    b:['[관리대장 업로드] 단독 버튼, 빈 칸 있으면 복사 · 업로드 막기', '한 메시지 여러 건 → 묶음 카드', '대기 목록 기간 · 상태 거르기, 선택 동기화 · 동기화 취소 · 선택 삭제'] },
-  { v:'1.0.0', d:'2026.10.07', k:'add', teams:['제조팀','품질팀'], t:'제조팀 부적합 처리 요청 · 품질팀 양식 변환기 첫 배포',
-    b:['제조팀: 라벨 사진 인식 → 요청 메시지 작성 · 복사', '품질팀: 메시지 → 부적합 양식 변환 · 관리대장 업로드 · 개선요청'] },
+  // { v:버전, d:'YYYY.MM.DD HH:MM', k:'add|imp|fix|etc', teams:[...], t:제목, dep:배포 번호, s:[['항목 이름', ['한 줄에 한 가지', ...]], ...] }
+  // 내용이 짧으면 항목 이름 없이 ['', [...]] 하나로 1~3줄. 버튼은 [버튼 이름]. 함수명·파일명·내부 원인은 쓰지 않음
+  { v:'2.8.3', d:'2026.12.25 09:27', k:'imp', teams:['공통'], t:'변경사항(업데이트 이력) 창 보기 개선', dep:'공통',
+    s:[['변경사항 창', ['업데이트마다 항목 이름은 왼쪽, 내용은 오른쪽에 나눠 보여 줍니다.', '내용이 3줄 이하면 바로 보이고, 긴 내용은 항목 이름을 눌러 펼칩니다.', '[모두 펼치기]를 누르면 모든 내용을 한 번에 펼칩니다.', '업데이트마다 일시, 구분, 배포 번호를 함께 표시합니다.']]] },
+  { v:'2.8.2', d:'2026.12.10 17:35', k:'imp', teams:['구매팀'], t:'시트 동기화 대기 목록을 화면 폭 전체로 표시', dep:'구매팀 3a5b4ab',
+    s:[['시트 동기화', ['대기 목록이 화면 폭을 모두 써서 시트 열까지 한 화면에 보입니다.', '긴 칸(프로젝트·품명·품번·불량내용)만 줄바꿈합니다.', "맨 오른쪽 '시트' 열은 오른쪽에 고정됩니다."]]] },
+  { v:'2.8.1', d:'2026.12.09 20:09', k:'fix', teams:['제조팀','품질팀'], t:'품번 입력 시 프로젝트명 자동 입력 중지 · 품번표 품명 그대로 표시', dep:'제조팀 cddde99 · 36875a1 / 품질팀 c48a9f6',
+    s:[['제조팀 프로젝트명', ['품번을 입력해도 예전 기록으로 프로젝트명을 채우지 않습니다.', '귀책은 지금처럼 예전 기록으로 채웁니다.', '라벨 사진의 발주번호로 프로젝트명을 채우는 기능은 그대로입니다.']],
+       ['품명 표시', ['품번표에 있는 품번은 품명을 품번표 그대로 보여 줍니다.', "품명에 FRAME이 들어가도 '-'로 바꾸지 않습니다.", '제조팀 화면, 품질팀 변환기 메시지, 관리대장 업로드 모두 같습니다.']]] },
+  { v:'2.8.0', d:'2026.12.09 10:49', k:'add', teams:['공통','품질팀'], t:'머리글에 변경사항·최근 접속·현재 시각 표시 · 품질팀 개선요청 탭 삭제', dep:'공통 beee8fb / 품질팀 18b0e00',
+    s:[['머리글', ['PC 화면 오른쪽 위에 [변경사항], 최근 접속 시각, 현재 시각을 보여 줍니다.', '휴대폰 화면에서는 보이지 않습니다.']],
+       ['변경사항 창', ['[변경사항]을 누르면 버전별 업데이트 이력을 볼 수 있습니다.', '검색과 팀별 보기를 쓸 수 있습니다.', '새 버전을 아직 보지 않았으면 [변경사항]에 빨간 점이 표시됩니다.']],
+       ['품질팀 개선요청', ['품질팀 [개선요청] 탭을 없앴습니다.', '제조팀·구매팀 개선요청은 그대로입니다.']]] },
+  { v:'2.7.0', d:'2026.12.09 04:08', k:'add', teams:['구매팀'], t:'메시지 반영: 여러 건을 묶은 메시지도 건별로 나눠 찾기', dep:'구매팀 db36392',
+    s:[['메시지 반영', ['프로젝트·품번을 1) 2) … 여러 줄로 적은 메시지도 붙여넣을 수 있습니다.', '프로젝트와 품번을 짝지어 한 건씩 나눈 뒤 처리현황에서 찾습니다.', "수량은 '1 EA (총 6 EA)', '각 2 EA' 같은 형식도 읽습니다.", "카드에 '#1-3 · 메시지 1의 6건 중 3'처럼 몇 번째 건인지 표시합니다."]],
+       ['품번이 다를 때', ["품번이 처리현황과 다르면 '못 찾음'으로 표시합니다.", '같은 프로젝트의 건 목록에서 직접 골라 반영합니다.']]] },
+  { v:'2.6.0', d:'2026.12.03 17:06', k:'add', teams:['품질팀'], t:'제어요청: 초기화 버튼 · MAP/AP 장비 추가 점검 필수', dep:'품질팀 64cb7a1',
+    s:[['초기화', ["'제어요청 입력' 오른쪽 [초기화]를 누르면 입력한 내용을 모두 지웁니다.", '날짜는 오늘로 돌아갑니다.']],
+       ['추가 점검', ['장비타입에 MAP 또는 AP가 들어가면 추가 점검 확인 상자가 나옵니다.', '점검 항목은 Low Link 벨트, Upper Link 벨트, 해당 Link 볼트입니다.', "3개를 모두 고르기 전에는 [복사]가 되지 않습니다. ('미점검'도 선택으로 인정)", '3개 모두 OK면 P.S에 점검완료 문구가 들어갑니다.']]] },
+  { v:'2.5.1', d:'2026.12.03 16:50', k:'imp', teams:['품질팀'], t:'관리대장 수정: 비밀번호 입력 후 양식 복사 창 바로 표시', dep:'품질팀 8852df1',
+    s:[['', ['비밀번호를 입력하면 맞는지 먼저 확인하고 바로 양식 복사 창을 띄웁니다.', '저장은 뒤에서 이어서 진행합니다.', '비밀번호가 틀리면 다시 입력하고, 3번 틀리면 저장하지 않습니다.']]] },
+  { v:'2.5.0', d:'2026.12.03 16:39', k:'add', teams:['품질팀'], t:'제어요청 탭 신설 · 관리대장 한 화면 · 조치사항 목록 선택 · 양식 복사', dep:'품질팀 6127d73 · e3311ed',
+    s:[['제어요청 탭', ['[양식 변환기] 오른쪽에 [제어요청] 탭을 새로 만들었습니다.', '사업장, 날짜, 프로젝트, 발견자, 증상, 발생시점, P.S를 넣고 메시지를 복사합니다.', '프로젝트를 고르면 장비타입이 자동으로 채워집니다.']],
+       ['관리대장 업로드', ['대기 목록이 관리 칸까지 한 화면에 보입니다.', '동기화 안 된 건을 수정할 때 조치사항을 목록에서 고릅니다.', '수정 내용을 저장하면 바로 양식 복사 창이 뜹니다.']]] },
+  { v:'2.4.0', d:'2026.11.25 16:31', k:'add', teams:['구매팀'], t:'시트 동기화: 동기화 완료건 일괄삭제', dep:'구매팀 13329c1 / 서버 v16',
+    s:[['', ['[동기화 완료건 일괄삭제]로 동기화 완료·건너뜀 건을 목록에서 한 번에 지웁니다.', '지운 건은 목록에서만 빠지고, 동기화 취소를 할 수 없습니다.', '[대기 삭제] 버튼 이름을 [선택 삭제]로 바꿨습니다.']]] },
+  { v:'2.3.1', d:'2026.11.18 13:52', k:'fix', teams:['품질팀'], t:"직접 입력한 FRAME 품명이 '-'로 바뀌던 문제 수정", dep:'품질팀 e232e0b',
+    s:[['', ["품명 칸에 직접 쓴 'VTM FRAME' 같은 이름은 메시지에 그대로 나옵니다.", "이때 남겨 둔 '품번표 프레임 품명은 -' 규칙은 v2.8.1에서 없앴습니다."]]] },
+  { v:'2.3.0', d:'2026.11.18 11:21', k:'add', teams:['구매팀'], t:'처리현황 [처리완료] → 시트 동기화 대기 목록', dep:'구매팀 f519008',
+    s:[['', ['처리현황 카드에서 [처리완료]를 누르면 시트 동기화 대기 목록에 들어갑니다.', '재납일은 누른 날(오늘)로 기록됩니다.', '[취소]를 누르면 대기 목록에서도 빠집니다.']]] },
+  { v:'2.2.0', d:'2026.11.12 12:19', k:'add', teams:['제조팀'], t:'비고란 [스타타워] 버튼', dep:'제조팀 c0b2e46',
+    s:[['', ['비고란 [자체처리] 옆에 [스타타워] 버튼을 추가했습니다.', "누르면 비고에 '스타타워 재납 필요'가 들어가고, 다시 누르면 빠집니다.", '품질팀 변환기에서는 이 내용이 P.S로 들어갑니다.']]] },
+  { v:'2.1.0', d:'2026.11.10 12:30', k:'add', teams:['제조팀','품질팀'], t:'ROBOT CB(ROBOT CONTROL BOX) 바로 선택 버튼', dep:'제조팀 f9f6a8c / 품질팀 52e45c7',
+    s:[['', ['제조팀 품번 바로 선택에 [ROBOT CB] 버튼을 추가했습니다.', "품질팀 변환기는 품명 ROBOT CONTROL BOX, 품번 '-'로 처리합니다."]]] },
+  { v:'2.0.1', d:'2026.11.04 10:47', k:'imp', teams:['제조팀','품질팀'], t:"처리현황에 구매팀 처리 건을 '(구매팀)'으로 표시", dep:'제조팀 d7b78b6 / 품질팀 3e44043',
+    s:[['', ["처리현황에서 구매팀이 처리완료한 건이 '(pur)' 대신 '(구매팀)'으로 보입니다."]]] },
+  { v:'2.0.0', d:'2026.11.04 10:40', k:'add', teams:['공통'], t:'제조팀 · 품질팀 · 구매팀 사이트 통합', dep:'공통 5e88a95 / 구매팀 324330e / 품질팀 90d0881',
+    s:[['', ['주소 하나(부적합 처리)에서 오른쪽 위 팀 선택으로 화면을 바꿉니다.', '처음엔 제조팀, 이후엔 이 기기에서 마지막으로 고른 팀이 열립니다.', '예전 팀별 주소로 들어와도 통합 화면으로 이동합니다.']]] },
+  { v:'1.6.0', d:'2026.10.31 12:22', k:'add', teams:['구매팀'], t:'처리현황 카드 재납일/조치일 표시 · 개선요청 탭', dep:'구매팀 9a83ce3 / 서버 v15',
+    s:[['처리현황', ['카드 품번 아래에 재납일/조치일을 보여 줍니다.', "날짜가 없으면 '업체문의 필요'로 표시합니다."]],
+       ['개선요청', ['맨 뒤에 [개선요청] 탭을 추가했습니다.', '구매팀 요청은 구매팀 목록에만 따로 모입니다.']]] },
+  { v:'1.5.1', d:'2026.10.30 15:22', k:'imp', teams:['구매팀'], t:'처리현황 카드 품번 표시 · 메시지 반영 탭 맨 앞', dep:'구매팀 808348e',
+    s:[['', ['처리현황 카드의 품명 아래에 품번을 보여 줍니다.', '탭 순서를 [메시지 반영] → [처리현황] → [시트 동기화]로 바꿨습니다.']]] },
+  { v:'1.5.0', d:'2026.10.30 14:46', k:'add', teams:['구매팀'], t:'구매팀 사이트 신규', dep:'구매팀 9984bae / 서버 v13',
+    s:[['메시지 반영', ['재납 메시지를 붙여넣으면 처리현황에서 해당 건을 찾습니다.', '확인한 뒤 처리완료와 재납일을 기록합니다.']],
+       ['처리현황', ['부적합 건의 처리 상태를 카드로 봅니다.']],
+       ['시트 동기화', ['사이트에서 반영한 건을 처리현황 시트에 기록합니다.', '대기 목록, 이력, 동기화 취소를 쓸 수 있습니다.']]] },
+  { v:'1.4.0', d:'2026.10.13 08:47', k:'add', teams:['제조팀'], t:'같은 불량 여러 건 한 번에 요청 · 귀책 바로 선택', dep:'제조팀 34922d3',
+    s:[['여러 건 요청', ['[+ 프로젝트 추가], [+ 품번 추가]로 같은 불량 여러 건을 한 번에 요청합니다.', '건별로 수량을 넣거나 [모두 같은 수량]으로 한 번에 맞춥니다.']],
+       ['입력 편의', ['귀책 바로 선택 버튼 [제조1팀], [제조2팀], [전장]을 추가했습니다.', '품번의 하이픈과 띄어쓰기를 자동으로 맞춥니다.']]] },
+  { v:'1.3.0', d:'2026.10.12 10:45', k:'add', teams:['제조팀','품질팀'], t:'비고 칸 · [자체처리] 버튼', dep:'제조팀 88e2e0f / 품질팀 071c8e7',
+    s:[['', ["제조팀 메시지에 7번 줄 '비고'와 [자체처리] 버튼을 추가했습니다.", "품질팀 변환기는 비고에 자체처리가 있으면 조치내용을 '자체처리'로 고릅니다."]]] },
+  { v:'1.2.0', d:'2026.10.09 09:50', k:'add', teams:['제조팀'], t:'품번 없는 품목 바로 선택 버튼', dep:'제조팀 4c3989a',
+    s:[['', ['품번 칸 아래에 [EFEM FRAME], [PROCESS FRAME], [BUFFER] 버튼을 추가했습니다.', '품번이 없는 품목에 쓰고, 다시 누르면 해제됩니다.']]] },
+  { v:'1.1.0', d:'2026.10.08 19:20', k:'add', teams:['품질팀'], t:'관리대장 업로드 기능 확장', dep:'품질팀 c21ed89',
+    s:[['변환기', ['[관리대장 업로드] 단독 버튼을 추가했습니다.', '빈 칸이 있으면 복사·업로드가 되지 않습니다. (P.S 제외)', '한 메시지에 여러 건이면 묶음 카드로 보여 줍니다.']],
+       ['관리대장 대기 목록', ['기간·상태로 걸러 볼 수 있습니다.', '선택 동기화, 동기화 취소, 선택 삭제를 쓸 수 있습니다.']]] },
+  { v:'1.0.0', d:'2026.10.07 20:15', k:'add', teams:['제조팀','품질팀'], t:'제조팀 부적합 처리 요청 · 품질팀 양식 변환기 첫 배포', dep:'제조팀 90665f7 / 품질팀 869396d',
+    s:[['제조팀', ['라벨 사진을 찍으면 내용을 인식해 요청 메시지를 만들고 복사합니다.']],
+       ['품질팀', ['제조팀 메시지를 부적합 양식으로 바꿉니다.', '관리대장 업로드와 개선요청을 쓸 수 있습니다.']]] },
 ];
-const VER = CHANGELOG[0].v, KIND = { add:'기능 추가', imp:'개선', fix:'수정' };
+const VER = CHANGELOG[0].v, KIND = { add:'기능 추가', imp:'개선', fix:'오류 수정', etc:'기타' };
 const LV = 'nb_last_visit', SV = 'nb_seen_ver';
 const p2 = n => String(n).padStart(2, '0');
 const fmtDT = t => { const d = new Date(t); return `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -385,21 +418,35 @@ function clock(){ const d = new Date(); $('#vnow').textContent = `${p2(d.getHour
 function vWrap(){ const v = $('#vinfo'); if (!v.offsetParent) return; v.classList.remove('wrap'); v.classList.toggle('wrap', v.offsetTop > $('.logo').offsetTop + 8); }
 clock(); setInterval(clock, 1000); addEventListener('resize', vWrap);
 
+// 버튼 이름 [..]은 테두리로 표시. 내용 3줄 이하는 바로 보이고, 긴 내용은 항목 이름만 보이게 접음
+const kb = t => esc(t).replace(/\[([^\]\n]{1,30})\]/g, '<span class="kb">$1</span>');
+let clAll = false;
 function clRender(){
   const q = $('#cq').value.trim().toLowerCase(), tm = $('#cteam').value;
-  const list = CHANGELOG.filter(x => (!tm || x.teams.includes(tm)) && (!q || ['v'+x.v, x.d, x.t, x.teams.join(' '), KIND[x.k], ...x.b].join(' ').toLowerCase().includes(q)));
+  const txt = x => ['v'+x.v, x.d, x.t, x.dep, x.teams.join(' '), KIND[x.k], ...x.s.flatMap(([n, l]) => [n, ...l])].join(' ').toLowerCase();
+  const list = CHANGELOG.filter(x => (!tm || x.teams.includes(tm)) && (!q || txt(x).includes(q)));
   $('#ccnt').textContent = `${list.length}건 · 현재 v${VER}`;
-  $('#clist').innerHTML = list.length ? list.map(x => `<div class="clit${x.v === VER ? ' cur' : ''}"><div><div class="cv">v${esc(x.v)}</div><div class="cd">${esc(x.d)}</div></div>
-    <div class="ct"><span class="cbadge k-${x.k}">${KIND[x.k]}</span>${x.teams.map(t => `<span class="cbadge">${esc(t)}</span>`).join('')}<span>${esc(x.t)}</span></div>
-    <details${x.v === VER && !q && !tm ? ' open' : ''}><summary>자세히</summary><ul>${x.b.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details></div>`).join('')
-    : '<div class="clempty">찾는 내용이 없어요.</div>';
+  $('#cexp').textContent = clAll ? '모두 접기' : '모두 펼치기';
+  $('#clist').innerHTML = list.length ? list.map(x => {
+    const lines = x.s.reduce((n, [, l]) => n + l.length, 0), fold = lines > 3;
+    const hit = l => q && l.toLowerCase().includes(q);
+    const secs = x.s.map(([n, l]) => {
+      const ul = `<ul>${l.map(t => `<li>${kb(t)}</li>`).join('')}</ul>`;
+      if (fold && n) return `<div class="csec fold${clAll || (q && (hit(n) || l.some(hit))) ? ' open' : ''}"><button type="button" class="cn" aria-expanded="false">${esc(n)}</button>${ul}</div>`;
+      return `<div class="csec${n ? '' : ' nn'}">${n ? `<div class="cn">${esc(n)}</div>` : ''}${ul}</div>`;
+    }).join('');
+    return `<div class="clit${x.v === VER ? ' cur' : ''}"><div class="ch"><span class="cv">v${esc(x.v)}</span>${x.v === VER ? '<span class="cbadge cur">현재 버전</span>' : ''}<span class="cbadge k-${x.k}">${KIND[x.k]}</span>${x.teams.map(t => `<span class="cbadge">${esc(t)}</span>`).join('')}<span class="ct">${kb(x.t)}</span></div>
+    <div class="cm">${esc(x.d)} · 배포 <b>${esc(x.dep)}</b></div>${secs}</div>`;
+  }).join('') : '<div class="clempty">찾는 내용이 없어요.</div>';
 }
-function clOpen(){ openMenu(false); $('#cq').value = ''; $('#cteam').value = ''; clRender(); $('#cbg').classList.add('on'); $('#clist').scrollTop = 0;
+function clOpen(){ openMenu(false); $('#cq').value = ''; $('#cteam').value = ''; clAll = false; clRender(); $('#cbg').classList.add('on'); $('#clist').scrollTop = 0;
   store.set(SV, VER); $('#vbtn').classList.remove('isnew'); }
 function clClose(){ $('#cbg').classList.remove('on'); }
 $('#vbtn').addEventListener('click', clOpen);
 $('#cq').addEventListener('input', clRender);
 $('#cteam').addEventListener('change', clRender);
+$('#cexp').addEventListener('click', () => { clAll = !clAll; clRender(); });
+$('#clist').addEventListener('click', e => { const b = e.target.closest('.csec.fold>.cn'); if (b) b.setAttribute('aria-expanded', b.parentNode.classList.toggle('open')); });
 $('#cclose').addEventListener('click', clClose);
 $('#cbg').addEventListener('click', e => { if (e.target.id === 'cbg') clClose(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') clClose(); });

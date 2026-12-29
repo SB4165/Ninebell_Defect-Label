@@ -91,38 +91,73 @@ main iframe.on{display:block}
 .vbtn.isnew .new{display:block}
 .vinfo.wrap{margin-left:auto}   /* 팀 상태 표시가 길어 두 줄이 되면 오른쪽 정렬 */
 .vinfo .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
-.clbox{max-width:760px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
-.clhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.clhead h3{margin:0 auto 0 0}
-.clhead .inp{flex:0 1 220px}
-.clhead select{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:6px;padding:4px 8px;background:var(--bg)}
-.cllist{overflow:auto;flex:1;min-height:0;border-top:1px solid var(--bd);padding-top:4px}
-.clit{padding:10px 2px 12px;border-bottom:1px solid var(--bg2)}
-.clit .ch{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.clit .cv{font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
-.clit .ct{font-weight:600}
-.clit .cm{font-size:11px;color:var(--mut);margin:3px 0 6px;font-variant-numeric:tabular-nums}
-.clit .cm b{font-weight:400;color:var(--fg)}
-.cbadge{font-size:11px;font-weight:600;border-radius:2em;padding:0 7px;border:1px solid var(--bd);color:var(--mut);background:var(--bg2)}
-.cbadge.k-add{color:#0550ae;background:#ddf4ff;border-color:#9cc7f5}
-.cbadge.k-imp{color:#1a7f37;background:#dafbe1;border-color:#9bd2ab}
-.cbadge.k-fix{color:#9a6700;background:#fff8c5;border-color:#e6d27a}
-.cbadge.cur{color:#fff;background:var(--acc);border-color:var(--acc)}
-.clit.cur{background:linear-gradient(90deg,rgba(9,105,218,.06),transparent 60%)}
-.clit.cur .cv{color:var(--acc)}
-.csec{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 14px;font-size:13px;margin-top:4px}
-.csec .cn{font-weight:600;color:var(--mut);font-size:12px;padding-top:1px}
-.csec ul{margin:0;padding-left:16px} .csec li{margin:1px 0;line-height:1.5}
-.csec.nn{grid-template-columns:minmax(0,1fr)}
-.csec.fold>.cn{all:unset;cursor:pointer;font-weight:600;color:var(--mut);font-size:12px;padding-top:1px;align-self:start}
-.csec.fold>.cn::before{content:'▸';display:inline-block;width:1.1em}
-.csec.fold.open>.cn::before{content:'▾'}
-.csec.fold>.cn:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
-.csec.fold:not(.open)>ul{display:none}
-.kb{display:inline-block;border:1px solid var(--bd);border-radius:4px;padding:0 4px;line-height:1.35;font-size:.95em;background:var(--bg2)}
-#cexp{font:inherit;font-size:13px;border:1px solid var(--bd);border-radius:6px;padding:4px 10px;background:var(--bg);cursor:pointer}
-@media (max-width:560px){ .csec{grid-template-columns:minmax(0,1fr)} .clhead .inp{flex:1 1 100%} }
-.clempty{color:var(--mut);padding:24px 0;text-align:center}
+/* 업데이트 이력 창 — 품질팀 업무 포털의 '업데이트 이력'과 같은 형식·색 (날짜별 카드 · 구분 묶음 · 버전 배지 · 자세히) */
+.clbox{--brand:#1f3c88;--brand-soft:#e8edf8;--upbg:#f4f5f7;--panel:#fff;--ink:#1d2127;--muted:#6b7280;--line-soft:#dfe3e8;
+  max-width:1280px;height:calc(100dvh - 32px);max-height:none;display:flex;flex-direction:column;background:var(--upbg);color:var(--ink);padding:26px 28px 0;
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+.up-hd small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.clbox .up-hd h3{margin:0 0 10px;font-size:26px;line-height:1.35;font-weight:700;letter-spacing:-.3px}
+.up-hd p{margin:0 0 22px;color:var(--ink);font-size:13.5px}
+.up-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.up-tools .q{flex:0 1 290px;min-width:180px;border:1px solid var(--line-soft);border-radius:999px;padding:10px 16px;font:inherit;font-size:13px;background:var(--panel);color:var(--ink)}
+.up-tools select{border:1px solid var(--line-soft);border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;background:var(--panel);color:var(--ink);min-width:110px}
+.up-tools .bk{border:1px solid var(--line-soft);border-radius:999px;padding:9px 16px;background:var(--panel);font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+.up-tools .bk:hover,.up-tools .q:focus,.up-tools select:focus{border-color:var(--brand);outline:0}
+.up-tools .bk:focus-visible,.up-it summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.up-tools .cnt{margin-left:auto;font-size:12px;color:var(--muted)}
+.up-list{flex:1;min-height:0;overflow:auto;margin:0 -28px;padding:8px 28px 28px}
+.up-tl{position:relative;display:flex;flex-direction:column;gap:26px}
+.up-tl::before{content:'';position:absolute;left:129px;top:6px;bottom:6px;width:1px;background:var(--line-soft)}
+.up-g{display:grid;grid-template-columns:110px 40px minmax(0,1fr);align-items:start}
+.up-l{text-align:right;padding-top:20px}
+.up-l b{display:block;font-size:13px;font-weight:800}
+.up-l span{display:block;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.up-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);margin:24px auto 0;position:relative;z-index:1;box-shadow:0 0 0 4px var(--upbg)}
+.up-card{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:6px 20px 8px}
+.up-k{border-bottom:1px solid var(--line-soft);padding:14px 0 12px;display:flex;align-items:center;gap:8px}
+.up-k h4{margin:0;font-size:14px}
+.up-k i{font-style:normal;font-size:11px;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:1px 8px}
+.up-kb+.up-kb{border-top:2px solid var(--line-soft);margin-top:10px}
+.up-it{padding:14px 0 10px}
+.up-it+.up-it{border-top:1px dashed var(--line-soft)}
+.up-row{display:flex;align-items:flex-start;gap:10px}
+.up-vb{flex:0 0 auto;font-size:12px;font-weight:800;background:var(--brand-soft);border-radius:6px;padding:3px 9px;white-space:nowrap}
+.up-vb.cur{background:var(--brand);color:#fff}
+.up-t{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:1.6}
+.up-dep{flex:0 0 auto;font-size:11.5px;color:var(--muted);border:1px solid var(--line-soft);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.up-it details{margin-top:8px}
+.up-it summary{cursor:pointer;font-size:12.5px;color:var(--muted);list-style:none;display:flex;align-items:baseline;gap:6px;user-select:none;line-height:1.6;word-break:keep-all}
+.up-it summary b{color:var(--brand);font-weight:700;white-space:nowrap}
+.up-it details[open] summary span{display:none}
+.up-it summary::-webkit-details-marker{display:none}
+.up-it summary::before{content:'▶';font-size:9px;transition:transform .15s}
+.up-it details[open] summary::before{transform:rotate(90deg)}
+.up-it summary:hover b{text-decoration:underline}
+.up-body{margin:8px 0 4px;font-size:14px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
+.up-sec{display:grid;grid-template-columns:150px minmax(0,1fr);gap:2px 20px;padding:11px 0;border-top:1px solid var(--line-soft)}
+.up-sec.nh{grid-template-columns:minmax(0,1fr)}
+.up-body>.up-sec:first-child{border-top:0;padding-top:2px}
+.up-sec h5{margin:0;font-size:14px;line-height:1.7;font-weight:700;color:var(--brand)}
+.up-sec ul{margin:0;padding:0 0 0 17px;list-style:disc;max-width:860px}
+.up-sec li{margin:0 0 3px}
+.up-sec li::marker{color:var(--muted)}
+.up-sec kbd,.up-t kbd{font:inherit;font-size:13px;border:1px solid var(--line-soft);border-radius:5px;padding:0 6px;background:var(--upbg);white-space:nowrap}
+.up-empty{padding:40px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line-soft);border-radius:14px}
+@media (max-width:760px){
+  .clbox{padding:18px 14px 0}
+  .up-list{margin:0 -14px;padding:8px 14px 20px}
+  .up-tl::before,.up-dot{display:none}
+  .up-g{grid-template-columns:minmax(0,1fr)}
+  .up-l{text-align:left;padding:0 0 6px;display:flex;gap:10px;align-items:baseline}
+  .up-l span{margin:0}
+  .up-card{padding:4px 14px 6px}
+  .up-row{flex-wrap:wrap}
+  .up-dep{flex:0 1 auto;white-space:normal;border-radius:10px}
+  .up-t{flex:1 1 60%}
+  .up-sec kbd,.up-t kbd{white-space:normal}
+  .up-sec{grid-template-columns:minmax(0,1fr)}
+  .up-tools .q{flex:1 1 100%}
+}
 @media (max-width:760px){
   header{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
   .hwrap{gap:8px 10px}
@@ -155,12 +190,16 @@ main iframe.on{display:block}
 <main id="main"><div class="loading" id="loading">불러오는 중…</div></main>
 <div class="mbg" id="abg"><div class="mbox abox" role="dialog" aria-modal="true" aria-labelledby="atitle"><h3 id="atitle">관리자 설정</h3><div id="abody"></div><div class="ft"><button type="button" class="btn" id="aclose">닫기</button></div></div></div>
 <div class="mbg" id="cbg"><div class="mbox clbox" role="dialog" aria-modal="true" aria-labelledby="ctitle">
-  <div class="clhead"><h3 id="ctitle">업데이트 이력</h3>
-    <input class="inp" id="cq" type="search" placeholder="버전 · 제목 · 본문 검색" autocomplete="off">
-    <select id="cteam"><option value="">전체 팀</option><option>공통</option><option>제조팀</option><option>품질팀</option><option>구매팀</option></select>
-    <button type="button" id="cexp">모두 펼치기</button></div>
-  <div class="cllist" id="clist"></div>
-  <div class="ft"><span class="mut" id="ccnt" style="float:left;line-height:30px"></span><button type="button" class="btn" id="cclose">닫기</button></div>
+  <div class="up-hd"><small>변경 이력</small><h3 id="ctitle">업데이트 이력</h3><p>부적합 처리 사이트에 추가 · 개선된 내용을 버전별로 확인하세요.</p></div>
+  <div class="up-tools">
+    <input class="q" id="cq" type="search" placeholder="버전 · 제목 · 본문 검색" aria-label="검색" autocomplete="off">
+    <select id="ckind" aria-label="구분"><option value="">전체</option></select>
+    <select id="cteam" aria-label="팀"><option value="">전체 팀</option><option>공통</option><option>제조팀</option><option>품질팀</option><option>구매팀</option></select>
+    <button type="button" class="bk" id="cexp">모두 펼치기</button>
+    <button type="button" class="bk" id="cclose">이전 작업으로</button>
+    <span class="cnt" id="ccnt"></span>
+  </div>
+  <div class="up-list" id="clist"></div>
 </div></div>
 <div class="mbg" id="mbg"><div class="mbox"><h3>앱으로 설치하기</h3><div id="mbody"></div><div class="ft"><button type="button" class="btn" id="mok">확인</button></div></div></div>
 <script>
@@ -345,6 +384,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') addEventList
 const CHANGELOG = [
   // { v:버전, d:'YYYY.MM.DD HH:MM', k:'add|imp|fix|etc', teams:[...], t:제목, dep:배포 번호, s:[['항목 이름', ['한 줄에 한 가지', ...]], ...] }
   // 내용이 짧으면 항목 이름 없이 ['', [...]] 하나로 1~3줄. 버튼은 [버튼 이름]. 함수명·파일명·내부 원인은 쓰지 않음
+  { v:'2.9.3', d:'2026.12.29 23:13', k:'imp', teams:['공통'], t:'분류·귀책 추천을 확실할 때만 자동 입력 · 업데이트 이력 창 형식 변경', dep:'품질팀 29de6f4 / 제조팀 a39e55d',
+    s:[['품질팀 분류 추천', ['추천 신뢰도가 60%보다 낮으면 발생기인을 비워 둡니다.', '이때는 아래 추천 3개 중 맞는 것을 누르거나 목록에서 직접 고릅니다.', '60% 이상이면 지금처럼 자동으로 채웁니다.', '해가 바뀌어도 관리대장에 쌓인 부적합을 매주 계속 학습합니다.']],
+       ['제조팀 귀책', ['품번의 이전 기록으로 귀책을 바로 채우지 않습니다.', '귀책 칸 아래에 이전 기록이 버튼으로 나오고, 맞으면 눌러서 넣습니다.', '라벨 사진의 발주번호로 채우는 기능은 그대로입니다.']],
+       ['변경사항 창', ['품질팀 업무 포털의 업데이트 이력과 같은 형식으로 보여 줍니다.', '같은 날 바뀐 내용을 한 카드에 모으고, 긴 내용은 [자세히]를 눌러 펼칩니다.', '구분(기능 추가, 개선, 오류 수정)으로도 골라 볼 수 있습니다.']]] },
   { v:'2.9.2', d:'2026.12.29 12:55', k:'imp', teams:['공통'], t:'날짜에 연도 표시 · 연도 없이 친 12월 날짜 보정', dep:'품질팀 3b47b43 / 구매팀 d067472',
     s:[['처리현황', ['발생일과 재납일이 2026.12.28처럼 연도까지 나옵니다.']],
        ['날짜 입력', ["1월에 '1230'처럼 연도 없이 치면 작년 12월 30일로 들어갑니다.", '오늘보다 두 달 넘게 뒤의 날짜는 20270315처럼 연도까지 쳐 주세요.']]] },
@@ -426,35 +469,44 @@ function clock(){ const d = new Date(); $('#vnow').textContent = `${p2(d.getHour
 function vWrap(){ const v = $('#vinfo'); if (!v.offsetParent) return; v.classList.remove('wrap'); v.classList.toggle('wrap', v.offsetTop > $('.logo').offsetTop + 8); }
 clock(); setInterval(clock, 1000); addEventListener('resize', vWrap);
 
-// 버튼 이름 [..]은 테두리로 표시. 내용 3줄 이하는 바로 보이고, 긴 내용은 항목 이름만 보이게 접음
-const kb = t => esc(t).replace(/\[([^\]\n]{1,30})\]/g, '<span class="kb">$1</span>');
-let clAll = false;
-function clRender(){
-  const q = $('#cq').value.trim().toLowerCase(), tm = $('#cteam').value;
-  const txt = x => ['v'+x.v, x.d, x.t, x.dep, x.teams.join(' '), KIND[x.k], ...x.s.flatMap(([n, l]) => [n, ...l])].join(' ').toLowerCase();
-  const list = CHANGELOG.filter(x => (!tm || x.teams.includes(tm)) && (!q || txt(x).includes(q)));
-  $('#ccnt').textContent = `${list.length}건 · 현재 v${VER}`;
-  $('#cexp').textContent = clAll ? '모두 접기' : '모두 펼치기';
-  $('#clist').innerHTML = list.length ? list.map(x => {
-    const lines = x.s.reduce((n, [, l]) => n + l.length, 0), fold = lines > 3;
-    const hit = l => q && l.toLowerCase().includes(q);
-    const secs = x.s.map(([n, l]) => {
-      const ul = `<ul>${l.map(t => `<li>${kb(t)}</li>`).join('')}</ul>`;
-      if (fold && n) return `<div class="csec fold${clAll || (q && (hit(n) || l.some(hit))) ? ' open' : ''}"><button type="button" class="cn" aria-expanded="false">${esc(n)}</button>${ul}</div>`;
-      return `<div class="csec${n ? '' : ' nn'}">${n ? `<div class="cn">${esc(n)}</div>` : ''}${ul}</div>`;
-    }).join('');
-    return `<div class="clit${x.v === VER ? ' cur' : ''}"><div class="ch"><span class="cv">v${esc(x.v)}</span>${x.v === VER ? '<span class="cbadge cur">현재 버전</span>' : ''}<span class="cbadge k-${x.k}">${KIND[x.k]}</span>${x.teams.map(t => `<span class="cbadge">${esc(t)}</span>`).join('')}<span class="ct">${kb(x.t)}</span></div>
-    <div class="cm">${esc(x.d)} · 배포 <b>${esc(x.dep)}</b></div>${secs}</div>`;
-  }).join('') : '<div class="clempty">찾는 내용이 없어요.</div>';
+// 업데이트 이력 창: 품질팀 업무 포털과 같은 형식 (날짜별 카드 → 구분별 묶음 → 버전). 버튼 이름 [..]은 테두리로 표시
+const kb = t => esc(t).replace(/\[([^\[\]\n]{1,30})\]/g, '<kbd>$1</kbd>');
+const KINDS = ['add', 'imp', 'fix', 'etc'];
+$('#ckind').insertAdjacentHTML('beforeend', KINDS.map(k => `<option value="${k}">${KIND[k]}</option>`).join(''));
+const clBody = s => `<div class="up-body">${s.map(([n, l]) => `<div class="up-sec${n ? '' : ' nh'}">${n ? `<h5>${esc(n)}</h5>` : ''}<ul>${l.map(t => `<li>${kb(t)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+// 3줄 이하는 바로 보이고, 긴 내용은 [자세히]로 접음 (접힌 줄에 항목 이름)
+function clDetail(x){
+  if (x.s.reduce((n, [, l]) => n + l.length, 0) <= 3) return clBody(x.s);
+  return `<details><summary><b>자세히</b><span>${esc(x.s.map(([n]) => n).filter(Boolean).join(' · '))}</span></summary>${clBody(x.s)}</details>`;
 }
-function clOpen(){ openMenu(false); $('#cq').value = ''; $('#cteam').value = ''; clAll = false; clRender(); $('#cbg').classList.add('on'); $('#clist').scrollTop = 0;
+const clItem = x => `<div class="up-it"><div class="up-row"><span class="up-vb${x.v === VER ? ' cur' : ''}"${x.v === VER ? ' title="현재 버전"' : ''}>v${esc(x.v)}</span><span class="up-t">${kb(x.t)}</span><span class="up-dep">${esc(x.teams.join(' · '))}</span>${x.dep ? `<span class="up-dep">배포 ${esc(x.dep)}</span>` : ''}</div>${clDetail(x)}</div>`;
+function clPaint(){
+  const L = [...$('#clist').querySelectorAll('details')], b = $('#cexp');
+  b.hidden = !L.length; b.textContent = L.length && L.every(x => x.open) ? '모두 접기' : '모두 펼치기';
+}
+function clRender(){
+  const q = $('#cq').value.trim().toLowerCase(), tm = $('#cteam').value, kd = $('#ckind').value;
+  const txt = x => ['v'+x.v, x.d, x.t, x.dep, x.teams.join(' '), KIND[x.k], ...x.s.flatMap(([n, l]) => [n, ...l])].join('\n').toLowerCase();
+  const list = CHANGELOG.filter(x => (!tm || x.teams.includes(tm)) && (!kd || x.k === kd) && (!q || txt(x).includes(q)));
+  $('#ccnt').textContent = `${list.length === CHANGELOG.length ? '' : list.length + ' / '}${CHANGELOG.length}건 · 현재 v${VER}`;
+  const days = new Map(); list.forEach(x => { const d = x.d.slice(0, 10); if (!days.has(d)) days.set(d, []); days.get(d).push(x); });
+  $('#clist').innerHTML = !list.length ? '<div class="up-empty">조건에 맞는 내역이 없습니다.</div>' : `<div class="up-tl">${[...days].map(([d, l]) => `<section class="up-g">
+    <div class="up-l"><b>v${esc(l[0].v)}</b><span>${esc(d)}</span></div><div class="up-dot"></div>
+    <div class="up-card">${KINDS.map(k => [k, l.filter(x => x.k === k)]).filter(([, ks]) => ks.length).map(([k, ks]) => `<div class="up-kb"><div class="up-k"><h4>${KIND[k]}</h4><i>${ks.length}건</i></div>${ks.map(clItem).join('')}</div>`).join('')}</div></section>`).join('')}</div>`;
+  const D = [...$('#clist').querySelectorAll('details')];
+  if (D[0] && !q && !tm && !kd) D[0].open = true;
+  if (q) D.forEach(x => { if (x.textContent.toLowerCase().includes(q)) x.open = true; });   // 검색어가 본문에 있으면 펼침
+  clPaint();
+}
+function clOpen(){ openMenu(false); $('#cq').value = $('#cteam').value = $('#ckind').value = ''; clRender(); $('#cbg').classList.add('on'); $('#clist').scrollTop = 0;
   store.set(SV, VER); $('#vbtn').classList.remove('isnew'); }
 function clClose(){ $('#cbg').classList.remove('on'); }
 $('#vbtn').addEventListener('click', clOpen);
 $('#cq').addEventListener('input', clRender);
 $('#cteam').addEventListener('change', clRender);
-$('#cexp').addEventListener('click', () => { clAll = !clAll; clRender(); });
-$('#clist').addEventListener('click', e => { const b = e.target.closest('.csec.fold>.cn'); if (b) b.setAttribute('aria-expanded', b.parentNode.classList.toggle('open')); });
+$('#ckind').addEventListener('change', clRender);
+$('#cexp').addEventListener('click', () => { const L = [...$('#clist').querySelectorAll('details')], on = !L.every(x => x.open); L.forEach(x => { x.open = on; }); clPaint(); });
+$('#clist').addEventListener('toggle', clPaint, true);
 $('#cclose').addEventListener('click', clClose);
 $('#cbg').addEventListener('click', e => { if (e.target.id === 'cbg') clClose(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') clClose(); });

@@ -329,6 +329,7 @@ input.need::placeholder,textarea.need::placeholder{color:#8a4a40}
       <div class="f">
         <label for="iVen"><span class="no">6</span>귀책 <span class="tag" id="tVen"></span></label>
         <div class="combo"><input id="iVen" autocomplete="off" placeholder="입력 필요 · 초성 검색 가능 (예: ㅇㅍ)"><div class="dd" id="dVen"></div></div>
+        <div class="cands" id="cVen"></div>
         <div class="qpn" id="qVen"></div>
         <div class="hint" id="hVen"></div>
         <div class="ask"><button class="btn sm askb" id="bAsk" type="button">확인요청</button><span class="mut">귀책 확인이 필요한 경우 클릭</span></div>
@@ -723,7 +724,8 @@ async function loadLearn(){
 }
 function learnLocal(r){   // 이 휴대폰에서 바로 반영 (서버 요약은 다음에 열 때 받음)
   const put = (m, k, f, val) => { if (!k || !val || val === CONFIG.ASK_VENDOR) return; const o = m[k] ||= {};
-    o[f] = o[f] && o[f][0] === val ? [val, o[f][1] + 1] : [val, 1]; };
+    const p = o[f], tot = !p ? 1 : p[2] ? p[2] + 1 : undefined;   // tot = 이 열쇠로 확인된 전체 횟수 (서버가 보내 줄 때만)
+    o[f] = p && p[0] === val ? [val, p[1] + 1, tot] : [val, 1, tot]; };
   put(LEARN.pur, r.pur, 'p', r.proj); put(LEARN.pur, r.pur, 'v', r.ven);
   if (!quickPn(r.pn)) { put(LEARN.pn, key(r.pn), 'p', r.proj); put(LEARN.pn, key(r.pn), 'v', r.ven); }   // EFEM FRAME 등은 품번 기준 학습 안 함
 }
@@ -1379,6 +1381,7 @@ function refresh(){
   const rq = clean(F.req.value), hr = $('#hReq');
   if (rq && S.finders.length && !S.finders.includes(rq)) { hr.textContent = '명단에 없는 이름이에요.'; hr.className = 'hint w'; }
   else { hr.textContent = ''; hr.className = 'hint'; }
+  showVenCand();
   multiRefresh();
   const M = multiText();
   // 복사할 메시지: 번호. 항목 : 값 (세로로 나열). 여러 건이면 쉼표로 (품질팀 변환기가 건마다 나눔)
@@ -1404,13 +1407,22 @@ function setField(k, v, kind, label){
 }
 // 학습 기록 적용. 발주번호 기록은 사진에서 읽은 값보다 우선, 품번 기록은 비었거나 불확실한 칸(weak)만
 // 품번 기록으로는 귀책만 채움 (같은 품번이 여러 프로젝트에 쓰여 프로젝트명이 잘못 들어가므로)
+// 품번 기록은 전체 2회 이상 + 그중 80% 이상 같은 값일 때만 자동으로 채움 (전체 횟수를 모르면 자동으로 채우지 않음).
+// 그 밖에는 귀책 칸 아래 '이전 기록' 버튼으로만 보여 줌 (showVenCand)
+const PN_MIN = 2, PN_RATE = 0.8;
+const pnSure = v => !!v && v[2] >= PN_MIN && v[1] / v[2] >= PN_RATE;
+function showVenCand(){
+  const b = learnOn() && !quickPn(F.pn.value) ? LEARN.pn[key(F.pn.value)] : null, v = b && b.v, cur = clean(F.ven.value);
+  const on = v && cur !== v[0] && venOk(v[0]) && (!cur || (auto.ven === cur && $('#tVen').classList.contains('chk')));
+  $('#cVen').innerHTML = on ? `<span class="mut" style="width:100%">같은 품번의 이전 기록이에요. 맞으면 눌러 주세요.</span><button class="chip" type="button" data-v="${esc(v[0])}">${esc(v[0])}<small>${v[1]}회</small></button>` : '';
+}
 function applyLearn(weak = { proj:true, ven:true }){
   if (!learnOn()) return [];
   const a = ctx.pur && LEARN.pur[ctx.pur], b = quickPn(F.pn.value) ? null : LEARN.pn[key(F.pn.value)], used = [];
   for (const [k, f] of [['proj','p'], ['ven','v']]) {
     const cur = clean(F[k].value);
     if (a && a[f] && (!cur || a[f][0] !== cur) && setField(k, a[f][0], 'learn', `이전 기록 · 발주번호 ${a[f][1]}회`) !== false) { used.push(k); continue; }
-    if (k !== 'proj' && b && b[f] && (!cur || (weak[k] && b[f][0] !== cur)) && setField(k, b[f][0], 'chk', `이전 기록 · 품번 ${b[f][1]}회`) !== false) used.push(k);
+    if (k !== 'proj' && b && pnSure(b[f]) && (!cur || (weak[k] && b[f][0] !== cur)) && setField(k, b[f][0], 'chk', `이전 기록 · 품번 ${b[f][1]}회`) !== false) used.push(k);
   }
   if (used.includes('proj')) showProjAlt([]);
   return used;
@@ -1452,6 +1464,7 @@ $('#bAsk').addEventListener('click', () => {
   setField('ven', on ? '' : CONFIG.ASK_VENDOR); refresh();
   toast(on ? '확인요청을 취소했어요' : '귀책을 확인요청으로 넣었어요');
 });
+$('#cVen').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; setField('ven', b.dataset.v); refresh(); });
 $('#cProj').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; F.proj.value = b.dataset.v; auto.proj=''; tag('#tProj','',''); showProjAlt([]); refresh(); });
 $('#cPn').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; F.pn.value = b.dataset.pn; auto.pn=''; tag('#tPn','',''); showCands([]); applyLearn({ proj:false, ven:false }); refresh(); });
 

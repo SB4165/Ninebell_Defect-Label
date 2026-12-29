@@ -429,7 +429,7 @@ const CONFIG = {
   // 참조 탭: 열 위치는 제목 글자로 찾음 (열을 넣거나 지워도 따라감). find로 못 찾을 때만 range(예전 위치) 사용
   REF:   { names: y=>[`참조(${y})`,`참조 (${y})`], gid: '664632288', range: 'AD1:AF3000', find: findRefCol, width: 3 },               // 귀책(6.3): '대분류'·'세부귀책' 열
   PROJ:  { names: y=>[`참조(${y})`,`참조 (${y})`], gid: '664632288', range: 'L1:M5000', merge: true, find: findProjCol, width: 2 },  // 프로젝트: '발주명'·'TYPE' 열, 올해+작년 합침
-  PARTS: { gid: '1577658176', range: 'A:L' },   // 품명/품번 시트: 품번·품명·발견자(요청자). 행 수 제한 없이 끝까지 읽음 (2026-10 기준 약 7.8만 행)
+  PARTS: { gid: '1577658176', range: 'A:L' },   // 품명/품번 시트 (10만여 행). 제목 줄에서 열을 찾아 품번·품명 2개 열만 끝까지 읽고, 사람 명단은 따로 읽음 (loadParts·loadNames). 제목을 못 찾을 때만 range 전체
   // 라벨에 적힌 업체 이름 → 시트(귀책 목록)에 있는 이름. 왼쪽은 (주)·㈜·주식회사·공백·점을 뺀 글자로 적기
   ASK_VENDOR: '확인요청',
   SITES: ['성남', '동탄'],   // 사업장 버튼 (메시지 첫 줄)
@@ -573,7 +573,7 @@ function gviz(src){
     if (src.sheet) p.set('sheet', src.sheet); else if (src.gid) p.set('gid', src.gid);
     const s = document.createElement('script');
     const done = () => { delete window[cb]; s.remove(); clearTimeout(to); };
-    const to = setTimeout(() => { done(); rej(new Error('시간 초과')); }, 20000);
+    const to = setTimeout(() => { done(); rej(new Error('시간 초과')); }, src.wait || 20000);
     window[cb] = resp => { done();
       if (resp.status === 'error') return rej(new Error((resp.errors||[])[0]?.detailed_message || '시트 오류'));
       res((resp.table?.rows || []).map(r => (r.c || []).map(c => c ? String(c.f ?? c.v ?? '') : '')));
@@ -644,6 +644,26 @@ function parseFinders(rows){
   return out.sort(ko);
 }
 
+// 품번표는 행이 많아 모든 열을 읽으면 느림(20초 넘으면 실패) → 제목 줄만 먼저 보고 필요한 열만 읽음
+const partsHead = () => gvizOnce({ gid:CONFIG.PARTS.gid, range:'A1:Z30' });
+const headCol = (rows, re) => { for (const r of rows) { const j = r.findIndex(x => re.test(clean(x).replace(/\s/g,''))); if (j >= 0) return j; } return -1; };
+async function loadParts(){
+  const isPn = x => /^(품번|도번|part(no|number))/i.test(clean(x).replace(/\s/g,'')), isNm = x => /^(품명|itemname|name)/i.test(clean(x).replace(/\s/g,''));
+  let range = CONFIG.PARTS.range;
+  for (const r of await partsHead()) { const a = r.findIndex(isPn), b = r.findIndex(isNm); if (a >= 0 && b >= 0) { range = `${colA1(Math.min(a,b))}:${colA1(Math.max(a,b))}`; break; } }
+  const parts = parseParts(await gviz({ gid:CONFIG.PARTS.gid, range, wait:60000 }));   // 느린 휴대폰 인터넷을 생각해 60초까지 기다림
+  if (!parts.size) throw new Error('품번 없음');
+  return parts;
+}
+// 요청자·제조담당자 명단: 수십 명이라 위쪽 3000행만
+async function loadNames(){
+  const head = await partsHead(), a = headCol(head, /^(발견자|요청자)$/), b = headCol(head, /^제조담당자$/);
+  const rows = await gvizOnce({ gid:CONFIG.PARTS.gid, range: a >= 0 && b >= 0 ? `${colA1(Math.min(a,b))}1:${colA1(Math.max(a,b))}3000` : 'A1:L3000' });
+  const finders = parseFinders(rows);
+  if (!finders.length) throw new Error('명단 없음');
+  return { finders, mgrs:parseMgrs(rows) };
+}
+
 /* ================== 상태 / 데이터 불러오기 ================== */
 const S = { parts:new Map(), proj:[], vendors:[], finders:[], mgrs:[], ld:{} };
 // 제조담당자 명단 (품명/품번 시트 G열 '제조담당자') → 개선요청 작성자
@@ -684,7 +704,7 @@ function setStatus(){
     p(S.ld.parts, '품번 ' + (S.parts.size||'')),
     p(S.ld.proj, '프로젝트 ' + (S.proj.length||'')),
     p(S.ld.ven, '귀책 ' + (S.vendors.length||'')),
-    p(S.ld.parts, '요청자 ' + (S.finders.length||'')),
+    p(S.ld.names, '요청자 ' + (S.finders.length||'')),
     learnOn() ? p(LEARN.ok, '기록 ' + (Object.keys(LEARN.pur).length + Object.keys(LEARN.pn).length || '')) : '',
   ].join('');
 }
@@ -694,14 +714,15 @@ async function loadAll(){
   if (cache) { S.proj = cache.proj || []; S.vendors = cache.vendors || []; S.finders = cache.finders || []; S.mgrs = cache.mgrs || []; buildIndex(); }
   setStatus();
   const jobs = [
-    loadSheet(CONFIG.PARTS, r=>({ parts:parseParts(r), finders:parseFinders(r), mgrs:parseMgrs(r) }), x=>x.parts.size>0).then(([x])=>{ S.parts=x.parts; S.finders=x.finders; S.mgrs=x.mgrs; S.ld.parts=true; }).catch(()=>S.ld.parts=false),
+    loadParts().then(x=>{ S.parts=x; S.ld.parts=true; }).catch(()=>S.ld.parts=false),
+    loadNames().then(x=>{ S.finders=x.finders; S.mgrs=x.mgrs; S.ld.names=true; }).catch(()=>S.ld.names=false),
     loadSheet(CONFIG.PROJ, parseProj, x=>x.length>0).then(list=>{ const m=new Map(); list.flat().forEach(p=>{ if(!m.has(p.k)) m.set(p.k,p); }); S.proj=[...m.values()]; S.ld.proj=true; }).catch(()=>S.ld.proj=false),
     loadSheet(CONFIG.REF, parseVendors, x=>x.length>0).then(([x])=>{ S.vendors=x; S.ld.ven=true; }).catch(()=>S.ld.ven=false),
   ];
   for (const j of jobs) j.then(setStatus);
   await Promise.all(jobs);
   buildIndex(); setStatus();
-  if (S.ld.parts || S.ld.proj || S.ld.ven) store.set('dl_cache', { proj:S.proj, vendors:S.vendors, finders:S.finders, mgrs:S.mgrs });   // 품번은 너무 많아서 저장하지 않음
+  if (S.ld.names || S.ld.proj || S.ld.ven) store.set('dl_cache', { proj:S.proj, vendors:S.vendors, finders:S.finders, mgrs:S.mgrs });   // 품번은 너무 많아서 저장하지 않음
 }
 
 /* ================== 학습 기록 (사람이 확인한 값을 모든 휴대폰이 같이 씀) ================== */

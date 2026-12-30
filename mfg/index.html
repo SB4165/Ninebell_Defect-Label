@@ -427,7 +427,7 @@ const CONFIG = {
   SHEET_ID: '1hWRxLYkJfPEBfItSNKv7IFuSOFcLI35b9jCHnKVRBtE',
   // 시트 찾는 순서: ① 올해 연도 이름 → ② 시트 고유번호(gid) → ③ 작년 연도 이름 (제목 줄로 내용 확인 후 사용)
   // 참조 탭: 열 위치는 제목 글자로 찾음 (열을 넣거나 지워도 따라감). find로 못 찾을 때만 range(예전 위치) 사용
-  REF:   { names: y=>[`참조(${y})`,`참조 (${y})`], gid: '664632288', range: 'AD1:AF3000', find: findRefCol, width: 3 },               // 귀책(6.3): '대분류'·'세부귀책' 열
+  REF:   { gid: '1577658176', range: 'T1:V600', find: findRefCol, width: 3, rows: 600 },   // 귀책(6.3): 참조(자동화) 시트의 '대분류'·'세부귀책' 열. 연도와 상관없는 표 하나 (2026-12-30부터, 전: 참조(연도) AE:AF). 이 시트는 품번이 10만여 행이라 위 600행만
   PROJ:  { names: y=>[`참조(${y})`,`참조 (${y})`], gid: '664632288', range: 'L1:M5000', merge: true, find: findProjCol, width: 2 },  // 프로젝트: '발주명'·'TYPE' 열, 올해+작년 합침
   PARTS: { gid: '1577658176', range: 'A:L' },   // 품명/품번 시트 (10만여 행). 제목 줄에서 열을 찾아 품번·품명 2개 열만 끝까지 읽고, 사람 명단은 따로 읽음 (loadParts·loadNames). 제목을 못 찾을 때만 range 전체
   // 라벨에 적힌 업체 이름 → 시트(귀책 목록)에 있는 이름. 왼쪽은 (주)·㈜·주식회사·공백·점을 뺀 글자로 적기
@@ -553,7 +553,7 @@ async function loadSheet(cfg, parse, ok){
       let c = c0;
       if (cfg.find) {   // 제목으로 열 찾기 → 그 열부터 width개 열을 끝까지
         const j = cfg.find(await gvizOnce({ ...c0, range:PROBE }));
-        if (j >= 0) c = { ...c0, range:`${colA1(j)}1:${colA1(j + cfg.width - 1)}` };
+        if (j >= 0) c = { ...c0, range:`${colA1(j)}1:${colA1(j + cfg.width - 1)}${cfg.rows || ''}` };
       }
       const rows = await gvizOnce(c);
       const sig = rows.length + '|' + JSON.stringify(rows.slice(0,8));   // 같은 시트를 이름·gid로 두 번 읽은 경우 제외
